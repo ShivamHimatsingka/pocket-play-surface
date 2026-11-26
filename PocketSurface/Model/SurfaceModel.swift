@@ -1,11 +1,43 @@
 import Combine
 import SwiftUI
 
+/// Which notes / chord pads are lit. Separate from `SurfaceModel` so a key press only redraws the
+/// views that show it, not the whole screen.
+final class PressState: ObservableObject {
+    /// MIDI note → number of fingers on it.
+    @Published var notes: [Int: Int] = [:]
+    /// Chord pad index (row * 12 + col) currently held.
+    @Published var chordPads: Set<Int> = []
+}
+
+/// Learns what a soft and a hard touch look like for this finger and device.
+struct TouchCalibrator {
+    private(set) var peaks: [Double] = []
+    private let capacity = 48
+
+    mutating func record(_ radius: Double) {
+        peaks.append(radius)
+        if peaks.count > capacity { peaks.removeFirst() }
+    }
+
+    /// 10th and 90th percentile of recent peak radii, once there is enough data to trust.
+    var range: (lo: Double, hi: Double)? {
+        guard peaks.count >= 12 else { return nil }
+        let sorted = peaks.sorted()
+        let lo = sorted[Int(Double(sorted.count - 1) * 0.1)]
+        let hi = sorted[Int(Double(sorted.count - 1) * 0.9)]
+        return hi - lo >= 2 ? (lo, hi) : nil
+    }
+}
+
 /// All playing state: which fingers hold which notes, sustain, MPE channel allocation,
 /// and velocity resolution. Timing-critical repeating (arp / note repeat) lives in `Sequencer`.
 final class SurfaceModel: ObservableObject {
     let engine = MIDIEngine()
     let sequencer: Sequencer
+    let gate: NoteGate
+    let held = PressState()
+    private var calibrator = TouchCalibrator()
     private var engineBag: AnyCancellable?
 
     @Published var settings = Settings.load() {
@@ -21,10 +53,8 @@ final class SurfaceModel: ObservableObject {
     @Published var sustainLocked = false
     @Published var modValue = 0.0
     @Published var pitchValue = 0.5
-    /// MIDI note → number of fingers on it (for highlighting).
-    @Published private(set) var pressedNotes: [Int: Int] = [:]
-    /// Chord pad index (row * 12 + col) currently held.
-    @Published private(set) var pressedChordPads: Set<Int> = []
+    var pressedNotes: [Int: Int] { held.notes }
+    var pressedChordPads: Set<Int> { held.chordPads }
 
     struct Voice {
         var notes: [Int]
@@ -38,13 +68,15 @@ final class SurfaceModel: ObservableObject {
     private var voices: [Int: Voice] = [:]
     private var memberChannel = 0
 
-    private struct Pending { var pressure: Double; var relY: Double; var start: (Int) -> Void }
+    private struct Pending { var radius: Double; var force: Double; var relY: Double; var start: (Int) -> Void }
     private var pending: [Int: Pending] = [:]
 
     private var baseChannel: Int { min(max(settings.channel, 1), 16) - 1 }
 
     init() {
         sequencer = Sequencer(engine: engine)
+        gate = NoteGate(engine: engine)
+        gate.minLength = settings.minNoteMs / 1000
         engineBag = engine.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
         engine.keepAlive = settings.keepAlive
         engine.transport = settings.transport
@@ -77,16 +109,24 @@ final class SurfaceModel: ObservableObject {
 
     // MARK: Velocity
 
+    /// 0…1 for a contact radius, using what this finger has actually done once enough
+    /// touches are learned (Auto-calibrate), otherwise the Soft/Hard radii from Settings.
+    func normalizedRadius(_ radius: Double) -> Double {
+        var lo = settings.radiusMin
+        var hi = settings.radiusMax
+        if settings.autoCalibrate, let r = calibrator.range { lo = r.lo; hi = r.hi }
+        hi = max(hi, lo + 1)
+        return min(max((radius - lo) / (hi - lo), 0), 1)
+    }
+
     func pressure(of s: TouchSample) -> Double {
-        if s.force > 0 { return Double(s.force) }
-        let lo = settings.radiusMin
-        let hi = max(settings.radiusMax, lo + 1)
-        return min(max((Double(s.radius) - lo) / (hi - lo), 0), 1)
+        s.force > 0 ? Double(s.force) : normalizedRadius(Double(s.radius))
     }
 
     func velocity(relY: Double, pressure: Double?) -> Int {
         VelocityMapper.velocity(mode: settings.velocityMode, ceiling: settings.velocityCeiling,
-                                relY: relY, pressure: pressure, curve: settings.curve)
+                                relY: relY, pressure: pressure, curve: settings.curve,
+                                floor: settings.velocityFloor)
     }
 
     /// Resolve a velocity for a new touch, then call `start`. In the size-aware
@@ -99,7 +139,7 @@ final class SurfaceModel: ObservableObject {
             start(velocity(relY: relY, pressure: nil))
             return
         }
-        pending[s.id] = Pending(pressure: pressure(of: s), relY: relY, start: start)
+        pending[s.id] = Pending(radius: Double(s.radius), force: Double(s.force), relY: relY, start: start)
         let delay = settings.contactDelayMs / 1000
         if delay <= 0 {
             fire(s.id)
@@ -110,13 +150,16 @@ final class SurfaceModel: ObservableObject {
 
     func track(_ s: TouchSample) {
         guard var p = pending[s.id] else { return }
-        p.pressure = max(p.pressure, pressure(of: s))
+        p.radius = max(p.radius, Double(s.radius))
+        p.force = max(p.force, Double(s.force))
         pending[s.id] = p
     }
 
     private func fire(_ id: Int) {
         guard let p = pending.removeValue(forKey: id) else { return }
-        p.start(velocity(relY: p.relY, pressure: p.pressure))
+        if p.force == 0 { calibrator.record(p.radius) }
+        let pressure = p.force > 0 ? p.force : normalizedRadius(p.radius)
+        p.start(velocity(relY: p.relY, pressure: pressure))
     }
 
     /// Finger lifted.
@@ -137,8 +180,8 @@ final class SurfaceModel: ObservableObject {
         let v = Voice(notes: notes, channels: channels, velocity: velocity, anchorX: anchorX, pad: pad, repeats: repeats)
         voices[id] = v
 
-        for n in notes { pressedNotes[n, default: 0] += 1 }
-        if let pad { pressedChordPads.insert(pad) }
+        for n in notes { held.notes[n, default: 0] += 1 }
+        if let pad { held.chordPads.insert(pad) }
 
         if settings.arpOn && !repeats {
             sequencer.setArp(id: id, notes: notes, velocity: velocity, channel: baseChannel)
@@ -151,9 +194,9 @@ final class SurfaceModel: ObservableObject {
     func release(id: Int) {
         guard let v = voices.removeValue(forKey: id) else { return }
         for n in v.notes {
-            if let c = pressedNotes[n] { pressedNotes[n] = c > 1 ? c - 1 : nil }
+            if let c = held.notes[n] { held.notes[n] = c > 1 ? c - 1 : nil }
         }
-        if let pad = v.pad { pressedChordPads.remove(pad) }
+        if let pad = v.pad { held.chordPads.remove(pad) }
 
         if v.repeats {
             sequencer.removeRepeater(id: id)
@@ -169,11 +212,11 @@ final class SurfaceModel: ObservableObject {
     }
 
     private func sound(_ v: Voice) {
-        engine.noteOns(Array(zip(v.notes, v.channels)).map { (note: $0, channel: $1) }, velocity: v.velocity)
+        gate.on(Array(zip(v.notes, v.channels)).map { (note: $0, channel: $1) }, velocity: v.velocity)
     }
 
     private func unsound(_ v: Voice) {
-        engine.noteOffs(Array(zip(v.notes, v.channels)).map { (note: $0, channel: $1) })
+        gate.off(Array(zip(v.notes, v.channels)).map { (note: $0, channel: $1) })
     }
 
     private func nextMemberChannel() -> Int {
@@ -229,7 +272,8 @@ final class SurfaceModel: ObservableObject {
     func panic() {
         sequencer.stopAll()
         voices.removeAll(); pending.removeAll()
-        pressedNotes = [:]; pressedChordPads = []
+        held.notes = [:]; held.chordPads = []
+        gate.reset()
         sustainDown = false; sustainLocked = false
         modValue = 0; pitchValue = 0.5
         engine.allNotesOff()
@@ -238,6 +282,7 @@ final class SurfaceModel: ObservableObject {
     // MARK: Settings reactions
 
     private func settingsChanged(from old: Settings) {
+        if old.minNoteMs != settings.minNoteMs { gate.minLength = settings.minNoteMs / 1000 }
         if old.keepAlive != settings.keepAlive { engine.keepAlive = settings.keepAlive }
         if old.transport != settings.transport {
             releaseAllVoices()
@@ -256,5 +301,6 @@ final class SurfaceModel: ObservableObject {
     private func releaseAllVoices() {
         for id in Array(voices.keys) { release(id: id) }
         sequencer.stopAll()
+        gate.reset()
     }
 }

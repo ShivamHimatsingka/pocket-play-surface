@@ -127,6 +127,12 @@ struct TopBar: View {
 /// 88-key overview; drag to move the visible window.
 struct MiniKeyboard: View {
     @ObservedObject var model: SurfaceModel
+    @ObservedObject private var held: PressState
+
+    init(model: SurfaceModel) {
+        self.model = model
+        self.held = model.held
+    }
 
     var body: some View {
         GeometryReader { geo in
@@ -136,12 +142,12 @@ struct MiniKeyboard: View {
                     let w = size.width / CGFloat(whites.count)
                     for (i, n) in whites.enumerated() {
                         let r = CGRect(x: CGFloat(i) * w, y: 0, width: w, height: size.height).insetBy(dx: 0.2, dy: 0)
-                        let down = model.pressedNotes[n] != nil
+                        let down = held.notes[n] != nil
                         ctx.fill(Path(r), with: .color(down ? Theme.accent : Color(white: 0.82)))
                     }
                     for (i, n) in whites.enumerated() where i + 1 < whites.count && whites[i + 1] == n + 2 {
                         let r = CGRect(x: CGFloat(i + 1) * w - w * 0.3, y: 0, width: w * 0.6, height: size.height * 0.6)
-                        let down = model.pressedNotes[n + 1] != nil
+                        let down = held.notes[n + 1] != nil
                         ctx.fill(Path(r), with: .color(down ? Theme.accent : Theme.blackKey))
                     }
                     let vis = model.visibleWhites

@@ -32,6 +32,14 @@ iPhones can't measure force, so velocity is estimated from:
 
 Tune it in **⋯ → Velocity**; the test pad shows your measured radius and the resulting velocity.
 
+### Fast playing
+- **Minimum note length (default 40 ms):** the Note Off for a very fast tap is held back on a real-time queue so
+  the note always sounds for a constant minimum, even if iOS delivers touch-down and touch-up together.
+- **Quietest velocity (default 28):** a fast, light tap is never inaudible.
+- **Auto-calibrate touch size:** learns your soft/hard contact sizes from your own playing.
+- **Slide between keys is off by default:** a tap that drifts slightly across a key edge no longer ends the note
+  and starts another. Turn it on in ⋯ → Surface if you want glissandos (it needs a deliberate slide).
+
 ## Run it (a free Apple ID is enough)
 
 ```bash

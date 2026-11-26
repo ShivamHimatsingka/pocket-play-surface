@@ -60,6 +60,8 @@ struct SettingsSheet: View {
                 ForEach(VelocityCurve.allCases) { Text($0.rawValue.capitalized).tag($0) }
             }
             Stepper("Max velocity: \(model.settings.velocityCeiling)", value: $model.settings.velocityCeiling, in: 1...127)
+            Stepper("Quietest velocity: \(model.settings.velocityFloor)", value: $model.settings.velocityFloor, in: 1...100)
+            Toggle("Auto-calibrate touch size", isOn: $model.settings.autoCalibrate)
             VStack(alignment: .leading) {
                 Text("Softest touch radius: \(Int(model.settings.radiusMin)) pt")
                 Slider(value: $model.settings.radiusMin, in: 2...30, step: 1)
@@ -97,6 +99,8 @@ struct SettingsSheet: View {
             Stepper("MIDI channel: \(model.settings.channel)", value: $model.settings.channel, in: 1...16)
             Stepper("Chord octave shift: \(model.settings.chordOctave)", value: $model.settings.chordOctave, in: -2...3)
             Toggle("Show chord pads", isOn: $model.settings.showChords)
+            Stepper("Minimum note length: \(Int(model.settings.minNoteMs)) ms", value: $model.settings.minNoteMs, in: 0...120, step: 5)
+            Toggle("Slide between keys", isOn: $model.settings.glide)
         }
     }
 

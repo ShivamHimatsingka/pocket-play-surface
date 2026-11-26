@@ -3,6 +3,12 @@ import SwiftUI
 /// 3 × 12 chord pads: notes on top, minor chords, major chords.
 struct ChordPadsView: View {
     @ObservedObject var model: SurfaceModel
+    @ObservedObject private var held: PressState
+
+    init(model: SurfaceModel) {
+        self.model = model
+        self.held = model.held
+    }
     private let cols = SurfaceModel.chordColumns
     private let rows = 3
 
@@ -15,7 +21,7 @@ struct ChordPadsView: View {
                     for row in 0..<rows {
                         for col in 0..<cols {
                             let rect = g.rect(col: col, row: row)
-                            let down = model.pressedChordPads.contains(row * cols + col)
+                            let down = held.chordPads.contains(row * cols + col)
                             let accidental = Music.isBlack(col)
                             ctx.fill(Path(roundedRect: rect, cornerRadius: 6),
                                      with: .color(down ? Theme.accent : (accidental ? Theme.padAccidental : Theme.pad)))
@@ -34,10 +40,12 @@ struct ChordPadsView: View {
                     },
                     onMoved: { s in
                         model.track(s)
-                        guard let c = g.cell(at: s.location), let v = model.voice(s.id),
-                              v.pad != c.row * cols + c.col else { return }
+                        guard model.settings.glide,
+                              let c = g.cell(at: s.location), let v = model.voice(s.id),
+                              v.pad != c.row * cols + c.col,
+                              abs(s.location.x - v.anchorX) > g.cellWidth * 0.75 else { return }
                         model.press(id: s.id, notes: model.chordNotes(col: c.col, row: c.row),
-                                    velocity: v.velocity, pad: c.row * cols + c.col)
+                                    velocity: v.velocity, anchorX: s.location.x, pad: c.row * cols + c.col)
                     },
                     onEnded: { s in model.end(s.id) }
                 )
@@ -48,7 +56,7 @@ struct ChordPadsView: View {
     private func trigger(_ s: TouchSample, cell c: (col: Int, row: Int, relY: Double)) {
         model.begin(s, relY: c.relY) { vel in
             model.press(id: s.id, notes: model.chordNotes(col: c.col, row: c.row),
-                        velocity: vel, pad: c.row * cols + c.col)
+                        velocity: vel, anchorX: s.location.x, pad: c.row * cols + c.col)
         }
     }
 }
@@ -56,6 +64,12 @@ struct ChordPadsView: View {
 /// 4 × 4 drum pads (bottom-left = kick) with optional note repeat.
 struct DrumPadsView: View {
     @ObservedObject var model: SurfaceModel
+    @ObservedObject private var held: PressState
+
+    init(model: SurfaceModel) {
+        self.model = model
+        self.held = model.held
+    }
 
     private func index(col: Int, row: Int) -> Int { (3 - row) * 4 + col }
 
@@ -70,7 +84,7 @@ struct DrumPadsView: View {
                             let i = index(col: col, row: row)
                             let note = SurfaceModel.drumNotes[i]
                             let rect = g.rect(col: col, row: row, gap: 6)
-                            let down = model.pressedNotes[note] != nil
+                            let down = held.notes[note] != nil
                             ctx.fill(Path(roundedRect: rect, cornerRadius: 10),
                                      with: .color(down ? Theme.accent : Theme.pad))
                             ctx.draw(Text(SurfaceModel.drumNames[i]).font(.system(size: 13, weight: .semibold))

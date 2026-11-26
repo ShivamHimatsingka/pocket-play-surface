@@ -158,8 +158,11 @@ enum VelocityMapper {
     ///   - ceiling: the Velocity strip (max velocity, or the fixed value in `.fixed`).
     ///   - relY: 0 = top of the key/pad (soft), 1 = bottom (hard).
     ///   - pressure: 0…1 from touch force or contact radius, if known.
-    static func velocity(mode: VelocityMode, ceiling: Int, relY: Double, pressure: Double?, curve: VelocityCurve) -> Int {
+    /// - `floor`: quietest velocity a dynamic mode returns (never above `ceiling`).
+    static func velocity(mode: VelocityMode, ceiling: Int, relY: Double, pressure: Double?,
+                         curve: VelocityCurve, floor: Int = 1) -> Int {
         let ceil = min(max(ceiling, 1), 127)
+        let low = min(max(floor, 1), ceil)
         let pos = min(max(0.1 + 0.9 * relY, 0), 1)
         let x: Double
         switch mode {
@@ -169,6 +172,6 @@ enum VelocityMapper {
         case .hybrid: x = 0.5 * pos + 0.5 * (pressure ?? pos)
         }
         let shaped = pow(min(max(x, 0), 1), curve.gamma)
-        return min(max(Int((1 + Double(ceil - 1) * shaped).rounded()), 1), 127)
+        return min(max(Int((Double(low) + Double(ceil - low) * shaped).rounded()), low), ceil)
     }
 }

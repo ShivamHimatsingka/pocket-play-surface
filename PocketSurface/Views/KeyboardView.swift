@@ -2,6 +2,12 @@ import SwiftUI
 
 struct KeyboardView: View {
     @ObservedObject var model: SurfaceModel
+    @ObservedObject private var held: PressState
+
+    init(model: SurfaceModel) {
+        self.model = model
+        self.held = model.held
+    }
 
     var body: some View {
         GeometryReader { geo in
@@ -12,7 +18,7 @@ struct KeyboardView: View {
                     for (i, n) in g.whites.enumerated() {
                         let r = CGRect(x: CGFloat(i) * g.whiteWidth, y: 0, width: g.whiteWidth, height: size.height)
                             .insetBy(dx: 0.75, dy: 0)
-                        let down = model.pressedNotes[n] != nil
+                        let down = held.notes[n] != nil
                         ctx.fill(Path(roundedRect: r, cornerRadius: 4), with: .color(down ? Theme.accent : Theme.whiteKey))
                         if n % 12 == 0 {
                             ctx.draw(Text(Music.label(n)).font(.system(size: 10, weight: .semibold))
@@ -21,7 +27,7 @@ struct KeyboardView: View {
                         }
                     }
                     for b in g.blacks {
-                        let down = model.pressedNotes[b.note] != nil
+                        let down = held.notes[b.note] != nil
                         ctx.fill(Path(roundedRect: b.rect, cornerRadius: 3),
                                  with: .color(down ? Theme.accent : Theme.blackKey))
                     }
@@ -39,7 +45,9 @@ struct KeyboardView: View {
                         if model.settings.polyPitch {
                             let semitoneWidth = g.whiteWidth * 7 / 12
                             model.bend(id: s.id, semitones: Double((s.location.x - v.anchorX) / semitoneWidth))
-                        } else if v.notes != [hit.note] {
+                        } else if model.settings.glide, v.notes != [hit.note],
+                                  abs(s.location.x - v.anchorX) > g.whiteWidth * 0.75 {
+                            // Deliberate slide only: a tap that drifts a little must not retrigger.
                             model.press(id: s.id, notes: [hit.note], velocity: v.velocity, anchorX: s.location.x)
                         }
                     },

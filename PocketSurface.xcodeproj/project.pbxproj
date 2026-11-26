@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		008C19642973B39B83A46E87 /* MIDIEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 720180261339818D34959ECB /* MIDIEngine.swift */; };
+		010F91E7410823748DF7FB7D /* NoteGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36CC0B9A0AE581EF856958E4 /* NoteGate.swift */; };
 		23C2DE4FB9FDF4EAF2CBB254 /* StripViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE4B9BCF71C9043A5D229DF6 /* StripViews.swift */; };
 		39E57FC8CA00840D205A2DE6 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0ED0AAB4483A7F4585B0784 /* Theme.swift */; };
 		52BAE81C5D34704503142764 /* TouchCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = C14E1BB658211E8ECD3DF21C /* TouchCapture.swift */; };
@@ -22,6 +23,7 @@
 		D9975FA8898DB1D90F1B0CF7 /* SequencerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABB132D8EE8848822193FB8B /* SequencerTests.swift */; };
 		ED414C33CE6D68774B2E97BD /* TopBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40FEF3F38D2A125212F31E19 /* TopBar.swift */; };
 		F0FDFA5395F1CBCCC91004D1 /* Sequencer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF1008E2D5A216F3BD808F7C /* Sequencer.swift */; };
+		F78D6162C66D48612ADF2034 /* NoteGateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E52B9690A5497944D79ED286 /* NoteGateTests.swift */; };
 		F8545109D899340674FF2919 /* SurfaceModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E03790EE20038C78929F53A2 /* SurfaceModelTests.swift */; };
 		FB71FE68C8EBAC9837D85484 /* MusicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAFC0377FD37569D80AD3675 /* MusicTests.swift */; };
 /* End PBXBuildFile section */
@@ -38,6 +40,7 @@
 
 /* Begin PBXFileReference section */
 		1E650F50F61EBB8A7409405C /* PocketSurfaceTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = PocketSurfaceTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		36CC0B9A0AE581EF856958E4 /* NoteGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteGate.swift; sourceTree = "<group>"; };
 		39499634B907E9CE0AA1EA6B /* SurfaceModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SurfaceModel.swift; sourceTree = "<group>"; };
 		40FEF3F38D2A125212F31E19 /* TopBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TopBar.swift; sourceTree = "<group>"; };
 		53C14F291110113639E9DD43 /* KeyboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardView.swift; sourceTree = "<group>"; };
@@ -56,6 +59,7 @@
 		D0ED0AAB4483A7F4585B0784 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		DEF1E4BC0493FD30B471AA6D /* Music.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Music.swift; sourceTree = "<group>"; };
 		E03790EE20038C78929F53A2 /* SurfaceModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SurfaceModelTests.swift; sourceTree = "<group>"; };
+		E52B9690A5497944D79ED286 /* NoteGateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteGateTests.swift; sourceTree = "<group>"; };
 		FE4B9BCF71C9043A5D229DF6 /* StripViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StripViews.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -87,6 +91,7 @@
 			isa = PBXGroup;
 			children = (
 				BAFC0377FD37569D80AD3675 /* MusicTests.swift */,
+				E52B9690A5497944D79ED286 /* NoteGateTests.swift */,
 				ABB132D8EE8848822193FB8B /* SequencerTests.swift */,
 				E03790EE20038C78929F53A2 /* SurfaceModelTests.swift */,
 			);
@@ -118,6 +123,7 @@
 			isa = PBXGroup;
 			children = (
 				DEF1E4BC0493FD30B471AA6D /* Music.swift */,
+				36CC0B9A0AE581EF856958E4 /* NoteGate.swift */,
 				AF1008E2D5A216F3BD808F7C /* Sequencer.swift */,
 				B644DB13E570641A8CAA4841 /* Settings.swift */,
 				39499634B907E9CE0AA1EA6B /* SurfaceModel.swift */,
@@ -227,6 +233,7 @@
 				8F193C686309DA030E72633A /* KeyboardView.swift in Sources */,
 				008C19642973B39B83A46E87 /* MIDIEngine.swift in Sources */,
 				A4BE6C9E6BC1DACF34203686 /* Music.swift in Sources */,
+				010F91E7410823748DF7FB7D /* NoteGate.swift in Sources */,
 				53344565FD7E7496E32A49B6 /* PadViews.swift in Sources */,
 				7CDA7A8698C82A1E9468623D /* PocketSurfaceApp.swift in Sources */,
 				F0FDFA5395F1CBCCC91004D1 /* Sequencer.swift in Sources */,
@@ -246,6 +253,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				FB71FE68C8EBAC9837D85484 /* MusicTests.swift in Sources */,
+				F78D6162C66D48612ADF2034 /* NoteGateTests.swift in Sources */,
 				D9975FA8898DB1D90F1B0CF7 /* SequencerTests.swift in Sources */,
 				F8545109D899340674FF2919 /* SurfaceModelTests.swift in Sources */,
 			);

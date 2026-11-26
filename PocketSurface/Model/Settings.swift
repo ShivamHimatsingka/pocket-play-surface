@@ -24,7 +24,15 @@ struct Settings: Codable, Equatable {
     var radiusMin = 6.0
     var radiusMax = 20.0
     /// How long to watch a finger's contact grow before sending Note On.
-    var contactDelayMs = 6.0
+    var contactDelayMs = 4.0
+    /// Quietest velocity a dynamic mode will send, so a fast light tap is never inaudible.
+    var velocityFloor = 28
+    /// Learn what a soft and a hard touch look like from your own playing instead of the fixed radii.
+    var autoCalibrate = true
+    /// A note always sounds at least this long, even for the fastest tap.
+    var minNoteMs = 40.0
+    /// Let a finger slide from key to key. Off by default: a tap that drifts a little must not retrigger.
+    var glide = false
 
     var transport: MIDITransport = .network
     /// Wi-Fi only: tiny Active Sensing byte every 50 ms so the phone's Wi-Fi radio stays awake.
@@ -46,7 +54,7 @@ struct Settings: Codable, Equatable {
     var bpm = 120.0
     var noteRepeat = false
 
-    private static let key = "pocketsurface.settings.v2"
+    private static let key = "pocketsurface.settings.v3"
 
     static func load() -> Settings {
         guard let data = UserDefaults.standard.data(forKey: key),
