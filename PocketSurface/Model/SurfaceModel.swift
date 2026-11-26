@@ -78,6 +78,7 @@ final class SurfaceModel: ObservableObject {
         gate = NoteGate(engine: engine)
         gate.minLength = settings.minNoteMs / 1000
         engineBag = engine.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
+        engine.bridgeLink = settings.bridgeLink
         engine.transport = settings.transport
         if settings.polyPitch { engine.configureMPE(enabled: true) }
         sequencer.configure(settings.sequencerConfig)
@@ -85,9 +86,11 @@ final class SurfaceModel: ObservableObject {
         // Developer switches: `-selftest` sends a known burst of fast notes and chords through the
         // same gate → engine → network path as real touches;
         let args = ProcessInfo.processInfo.arguments
-        if args.contains("-usb") { engine.transport = .usb }      // in-memory override for testing
+        if args.contains("-usb") { engine.transport = .usb }      // in-memory overrides for testing
+        if args.contains("-bt") { engine.transport = .bluetooth }
+        if args.contains("-bridge") { engine.transport = .bridge }
         if args.contains("-selftest") {
-            DispatchQueue.main.asyncAfter(deadline: .now() + (args.contains("-late") ? 12 : 3)) { [weak self] in self?.runSelfTest() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + (args.contains("-late") ? 40 : 3)) { [weak self] in self?.runSelfTest() }
         }
     }
 
@@ -321,6 +324,7 @@ final class SurfaceModel: ObservableObject {
             engine.allNotesOff()
             engine.transport = settings.transport
         }
+        if old.bridgeLink != settings.bridgeLink { engine.bridgeLink = settings.bridgeLink }
         if old.polyPitch != settings.polyPitch { engine.configureMPE(enabled: settings.polyPitch) }
         if old.arpOn != settings.arpOn || old.mode != settings.mode {
             releaseAllVoices()

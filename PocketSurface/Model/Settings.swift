@@ -34,7 +34,8 @@ struct Settings: Codable, Equatable {
     /// Let a finger slide from key to key. Off by default: a tap that drifts a little must not retrigger.
     var glide = false
 
-    var transport: MIDITransport = .network
+    var transport: MIDITransport = .bridge
+    var bridgeLink: BridgeLink = .auto
 
     var polyPitch = false
     var whiteKeys = 12
@@ -52,7 +53,7 @@ struct Settings: Codable, Equatable {
     var bpm = 120.0
     var noteRepeat = false
 
-    private static let key = "pocketsurface.settings.v3"
+    private static let key = "pocketsurface.settings.v4"
 
     static func load() -> Settings {
         guard let data = UserDefaults.standard.data(forKey: key),

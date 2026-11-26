@@ -54,36 +54,33 @@ open PocketSurface.xcodeproj
 
 ## Connect to Logic
 
-Pick the transport in **⋯ → Connection → Output**. Use one at a time or notes will double.
+Pick the output in **⋯ → Connection → Output**. Use one at a time or notes double.
 
-### Wi-Fi (Network MIDI)
+### Recommended: Pocket Bridge (Mac helper)
+Apple's built-in Network MIDI adds random timing spread (about 25–35 ms, measured), even over a cable. Pocket Bridge
+avoids it: the phone sends notes over a plain TCP link and the helper exposes them to Logic as a MIDI source.
+
+1. On the Mac run `./scripts/install-bridge.sh`. It builds Pocket Bridge, installs it to `~/Applications`, and opens it
+   (a small piano-keys icon in the menu bar). Add it to *System Settings → General → Login Items* to start at login.
+2. Plug the iPhone into the Mac with a cable for the steadiest link (it is used automatically), or just stay on the
+   same Wi-Fi. In the app leave **Output** on *Mac helper* and **Link** on *Automatic*.
+3. In Logic the MIDI input is **Pocket Surface**.
+
+Measured with the 300-note self-test: **300 of 300 notes arrived, with 0.4–0.7 ms deviation** between notes sent
+exactly 60 ms apart (Network MIDI: 25–37 ms).
+
+### Alternative: Wi-Fi Network MIDI (no Mac app)
 1. iPhone and Mac on the same network.
 2. Mac: **Audio MIDI Setup → Window → Show MIDI Studio → MIDI Network Setup**.
 3. Create a Session (RTP-MIDI), tick *Enabled*, select the iPhone under *Directory*, click **Connect**.
 4. Logic picks it up automatically.
 
-**Smoothing out jitter:** Wi-Fi adds random delay between notes. In MIDI Network Setup select the iPhone under
-*Connected Peers* and raise **Latency** (40–60 ms is a good start). Every note then arrives a constant few ms
-later instead of at random times. Lower it until you notice the delay.
+Delivery is reliable (300 of 300), but timing wobbles by tens of ms. Don't add a "keep-alive" signal to fix that: I
+measured it making the Mac drop ~3% of notes.
 
-> Don't add a "keep-alive" signal to stop the phone's Wi-Fi napping: I tried it, and measured that it made the
-> Mac drop about 3% of notes (290 of 300) versus none without it.
-
-### USB cable
-A cable gives a very steady link: pinging the phone over USB averaged **1.2 ms with 0.2 ms jitter**, versus
-**~107 ms with ~65 ms jitter** over Wi-Fi.
-
-- **Network MIDI over the cable (recommended):** plug the phone in, then in MIDI Network Setup use **Add** to
-  create a directory entry with the phone's USB address (find it with
-  `dns-sd -G v6 <phone-name>.local`; it ends in `%en6` or similar), tick it, and connect. Keep Output on
-  *Wi-Fi (Network MIDI)*; the name is historical, it rides whichever link the connection uses.
-- **USB MIDI source (experimental):** Output = *USB cable* creates a CoreMIDI virtual source (this needs the
-  `audio` background mode, which the project declares). On the Mac, enable the phone under **Audio Devices**.
-  I could not get notes to arrive through this path on macOS 26, so treat it as unverified.
-
-> Measured limits: the app itself sends notes with 0.4 ms deviation, and a wired link is steady, yet notes still
-> reach the Mac with ~25–35 ms of spread. That spread sits inside Apple's RTP-MIDI driver, not in the app or the
-> network. Raising the peer Latency did not remove it.
+### Experimental (not offered in Settings)
+- **USB MIDI source** and **Bluetooth MIDI** exist in the code behind the `-usb` / `-bt` launch switches. The Mac
+  connects over Bluetooth but never subscribes to notes, and no notes arrive over the USB MIDI source, so neither works yet.
 
 ### Check your timing
 **⋯ → Connection → Run timing test** sends 60 silent messages exactly 100 ms apart. Compare the arrival

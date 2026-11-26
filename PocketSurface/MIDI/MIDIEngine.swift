@@ -5,11 +5,24 @@ import Foundation
 enum MIDITransport: String, Codable, CaseIterable, Identifiable {
     /// Wi-Fi (or Ethernet-over-USB) via Apple's Network MIDI session.
     case network
-    /// Plain USB cable: a CoreMIDI virtual source that macOS exposes for a connected iPhone.
+    /// Pocket Bridge, a small Mac app: steady timing over a USB cable (or Wi-Fi), no Apple RTP driver.
+    case bridge
+    /// Bluetooth LE MIDI (experimental, does not connect reliably yet).
+    case bluetooth
+    /// Experimental: a CoreMIDI virtual source macOS may expose for a connected iPhone.
     case usb
 
     var id: String { rawValue }
-    var title: String { self == .network ? "Wi-Fi (Network MIDI)" : "USB cable" }
+    /// Options shown in Settings. USB MIDI and Bluetooth are experimental and not offered.
+    static let selectable: [MIDITransport] = [.bridge, .network]
+    var title: String {
+        switch self {
+        case .network: "Wi-Fi (Network MIDI)"
+        case .bridge: "Mac helper (USB or Wi-Fi)"
+        case .bluetooth: "Bluetooth MIDI (experimental)"
+        case .usb: "USB MIDI (experimental)"
+        }
+    }
 }
 
 /// Thin CoreMIDI wrapper. Safe to call from any thread.
@@ -21,6 +34,11 @@ final class MIDIEngine: ObservableObject {
     @Published var networkEnabled = true { didSet { applyNetwork() } }
     @Published var transport: MIDITransport = .network { didSet { updateRouting() } }
     @Published private(set) var timingTestRunning = false
+    @Published private(set) var bridgeStatus = "Off"
+    @Published private(set) var bridgeConnected = false
+    @Published var bridgeLink: BridgeLink = .auto { didSet { bridge.link = bridgeLink } }
+    @Published private(set) var bluetoothStatus = "Off"
+    @Published private(set) var bluetoothCentrals = 0
 
     private var client = MIDIClientRef()
     private(set) var source = MIDIEndpointRef()
@@ -33,11 +51,21 @@ final class MIDIEngine: ObservableObject {
     private let lock = NSLock()
     private var routeNetwork = true
     private var routeVirtual = false
+    private var routeBluetooth = false
+    private var routeBridge = false
+    private let bridge = BridgeClient()
+    private let ble = BLEMIDIPeripheral()
     private var refreshTimer: Timer?
     private let realtimeQueue = DispatchQueue(label: "pocketsurface.midi.realtime", qos: .userInteractive)
 
     init() {
         scratch = UnsafeMutableRawPointer.allocate(byteCount: scratchSize, alignment: 8)
+        bridge.onChange = { [weak self] text, connected in
+            DispatchQueue.main.async { self?.bridgeStatus = text; self?.bridgeConnected = connected }
+        }
+        ble.onChange = { [weak self] text, count in
+            DispatchQueue.main.async { self?.bluetoothStatus = text; self?.bluetoothCentrals = count }
+        }
         MIDIClientCreateWithBlock("Pocket Surface" as CFString, &client) { _ in }
         virtualSourceStatus = MIDISourceCreateWithProtocol(client, "Pocket Surface" as CFString, ._1_0, &source)
         NSLog("PocketSurface: virtual source status=%d endpoint=%u", virtualSourceStatus, source)
@@ -61,7 +89,11 @@ final class MIDIEngine: ObservableObject {
         lock.lock()
         routeNetwork = (transport == .network) && networkEnabled
         routeVirtual = (transport == .usb)
+        routeBluetooth = (transport == .bluetooth)
+        routeBridge = (transport == .bridge)
         lock.unlock()
+        if transport == .bluetooth { ble.start() } else { ble.stop() }
+        if transport == .bridge { bridge.start() } else { bridge.stop() }
     }
 
     private func applyNetwork() {
@@ -174,6 +206,19 @@ final class MIDIEngine: ObservableObject {
             _ = MIDIEventListAdd(list, scratchSize, packet, 0, buf.count, buf.baseAddress!)
         }
         if routeVirtual, source != 0 { MIDIReceivedEventList(source, list) }
+        if routeBridge {
+            var bytes: [UInt8] = []
+            for w in words where (w >> 28) == 0x2 {
+                bytes += [UInt8((w >> 16) & 0xFF), UInt8((w >> 8) & 0x7F), UInt8(w & 0x7F)]
+            }
+            bridge.send(bytes: bytes)
+        }
+        if routeBluetooth {
+            ble.send(messages: words.compactMap { w -> [UInt8]? in
+                guard (w >> 28) == 0x2 else { return nil }
+                return [UInt8((w >> 16) & 0xFF), UInt8((w >> 8) & 0x7F), UInt8(w & 0x7F)]
+            })
+        }
         if routeNetwork, networkDestination != 0 { MIDISendEventList(outPort, networkDestination, list) }
     }
 }

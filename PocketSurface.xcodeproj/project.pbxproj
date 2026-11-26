@@ -9,11 +9,14 @@
 /* Begin PBXBuildFile section */
 		008C19642973B39B83A46E87 /* MIDIEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 720180261339818D34959ECB /* MIDIEngine.swift */; };
 		010F91E7410823748DF7FB7D /* NoteGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36CC0B9A0AE581EF856958E4 /* NoteGate.swift */; };
+		10F9311121A5D092450FC6B4 /* BridgeClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92831ECA15A84FAA38E6673B /* BridgeClient.swift */; };
 		23C2DE4FB9FDF4EAF2CBB254 /* StripViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE4B9BCF71C9043A5D229DF6 /* StripViews.swift */; };
+		2E7331C92E48E90BEA73C0F6 /* PocketBridgeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A58D8333F44D686B8E9CFF2C /* PocketBridgeApp.swift */; };
 		39E57FC8CA00840D205A2DE6 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0ED0AAB4483A7F4585B0784 /* Theme.swift */; };
 		52BAE81C5D34704503142764 /* TouchCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = C14E1BB658211E8ECD3DF21C /* TouchCapture.swift */; };
 		53344565FD7E7496E32A49B6 /* PadViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70B06F63C99F68F867C1B290 /* PadViews.swift */; };
 		5D56D0B16BE5537AD73BE4BF /* SettingsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDD31B196BD3F93C1C12B8C3 /* SettingsSheet.swift */; };
+		612FBA6B0CDEEFEAD7D678A3 /* BLEMIDI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E0C1F24DD2D44D913F67073 /* BLEMIDI.swift */; };
 		67ED141460E751DA42408556 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B644DB13E570641A8CAA4841 /* Settings.swift */; };
 		7CDA7A8698C82A1E9468623D /* PocketSurfaceApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAD0C1B7517A044D5EFDE63F /* PocketSurfaceApp.swift */; };
 		8F193C686309DA030E72633A /* KeyboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53C14F291110113639E9DD43 /* KeyboardView.swift */; };
@@ -39,15 +42,20 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		176939DF076B0D3984F4A33E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		1E650F50F61EBB8A7409405C /* PocketSurfaceTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = PocketSurfaceTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		36CC0B9A0AE581EF856958E4 /* NoteGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteGate.swift; sourceTree = "<group>"; };
 		39499634B907E9CE0AA1EA6B /* SurfaceModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SurfaceModel.swift; sourceTree = "<group>"; };
 		40FEF3F38D2A125212F31E19 /* TopBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TopBar.swift; sourceTree = "<group>"; };
+		4E0C1F24DD2D44D913F67073 /* BLEMIDI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BLEMIDI.swift; sourceTree = "<group>"; };
 		53C14F291110113639E9DD43 /* KeyboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardView.swift; sourceTree = "<group>"; };
 		70B06F63C99F68F867C1B290 /* PadViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadViews.swift; sourceTree = "<group>"; };
 		720180261339818D34959ECB /* MIDIEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MIDIEngine.swift; sourceTree = "<group>"; };
 		799925635AEA8B5D4885B19D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		7B9E87DF7436595058A55244 /* SurfaceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SurfaceView.swift; sourceTree = "<group>"; };
+		92831ECA15A84FAA38E6673B /* BridgeClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BridgeClient.swift; sourceTree = "<group>"; };
+		A215CB28E23461A7DC6F1BEA /* PocketBridge.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PocketBridge.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A58D8333F44D686B8E9CFF2C /* PocketBridgeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PocketBridgeApp.swift; sourceTree = "<group>"; };
 		AAD0C1B7517A044D5EFDE63F /* PocketSurfaceApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PocketSurfaceApp.swift; sourceTree = "<group>"; };
 		ABB132D8EE8848822193FB8B /* SequencerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SequencerTests.swift; sourceTree = "<group>"; };
 		AF1008E2D5A216F3BD808F7C /* Sequencer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sequencer.swift; sourceTree = "<group>"; };
@@ -64,9 +72,19 @@
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
+		2ECBCC07E4D45F78AC34404F /* PocketBridge */ = {
+			isa = PBXGroup;
+			children = (
+				176939DF076B0D3984F4A33E /* Info.plist */,
+				A58D8333F44D686B8E9CFF2C /* PocketBridgeApp.swift */,
+			);
+			path = PocketBridge;
+			sourceTree = "<group>";
+		};
 		3169D1C718BBCE01FE609E17 /* Products */ = {
 			isa = PBXGroup;
 			children = (
+				A215CB28E23461A7DC6F1BEA /* PocketBridge.app */,
 				CE9544EB20F334D199288706 /* PocketSurface.app */,
 				1E650F50F61EBB8A7409405C /* PocketSurfaceTests.xctest */,
 			);
@@ -134,6 +152,7 @@
 		DD5CD551B71D3BBF4E8777C1 = {
 			isa = PBXGroup;
 			children = (
+				2ECBCC07E4D45F78AC34404F /* PocketBridge */,
 				A0B5869B69C607EF66A4B2B0 /* PocketSurface */,
 				60562C19BF87D8D2CC30837C /* PocketSurfaceTests */,
 				3169D1C718BBCE01FE609E17 /* Products */,
@@ -143,6 +162,8 @@
 		F3B0264EFDEBC06D1AEB3C2E /* MIDI */ = {
 			isa = PBXGroup;
 			children = (
+				4E0C1F24DD2D44D913F67073 /* BLEMIDI.swift */,
+				92831ECA15A84FAA38E6673B /* BridgeClient.swift */,
 				720180261339818D34959ECB /* MIDIEngine.swift */,
 			);
 			path = MIDI;
@@ -166,6 +187,23 @@
 			);
 			productName = PocketSurface;
 			productReference = CE9544EB20F334D199288706 /* PocketSurface.app */;
+			productType = "com.apple.product-type.application";
+		};
+		72B12C1852DC6DB4464CC393 /* PocketBridge */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F3C538043311334D8E3F10D5 /* Build configuration list for PBXNativeTarget "PocketBridge" */;
+			buildPhases = (
+				8800FAD1C35D398FCAD91939 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = PocketBridge;
+			packageProductDependencies = (
+			);
+			productName = PocketBridge;
+			productReference = A215CB28E23461A7DC6F1BEA /* PocketBridge.app */;
 			productType = "com.apple.product-type.application";
 		};
 		9A5004CD0EECE09BEA7F410B /* PocketSurfaceTests */ = {
@@ -199,6 +237,10 @@
 						DevelopmentTeam = "";
 						ProvisioningStyle = Automatic;
 					};
+					72B12C1852DC6DB4464CC393 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+					};
 					9A5004CD0EECE09BEA7F410B = {
 						DevelopmentTeam = "";
 						ProvisioningStyle = Automatic;
@@ -220,6 +262,7 @@
 			projectRoot = "";
 			targets = (
 				4B4C03BC6D87DE231E8AD059 /* PocketSurface */,
+				72B12C1852DC6DB4464CC393 /* PocketBridge */,
 				9A5004CD0EECE09BEA7F410B /* PocketSurfaceTests */,
 			);
 		};
@@ -230,6 +273,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				612FBA6B0CDEEFEAD7D678A3 /* BLEMIDI.swift in Sources */,
+				10F9311121A5D092450FC6B4 /* BridgeClient.swift in Sources */,
 				8F193C686309DA030E72633A /* KeyboardView.swift in Sources */,
 				008C19642973B39B83A46E87 /* MIDIEngine.swift in Sources */,
 				A4BE6C9E6BC1DACF34203686 /* Music.swift in Sources */,
@@ -256,6 +301,14 @@
 				F78D6162C66D48612ADF2034 /* NoteGateTests.swift in Sources */,
 				D9975FA8898DB1D90F1B0CF7 /* SequencerTests.swift in Sources */,
 				F8545109D899340674FF2919 /* SurfaceModelTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8800FAD1C35D398FCAD91939 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2E7331C92E48E90BEA73C0F6 /* PocketBridgeApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -321,6 +374,27 @@
 			};
 			name = Debug;
 		};
+		A0DCA54CFB60663DF38C31D0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = PocketBridge/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.pocketsurface.PocketBridge;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
 		A5AD73983942840D7EA225ED /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -372,12 +446,32 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 5.0;
 			};
 			name = Release;
+		};
+		E281C000B765C3F4131F327C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = PocketBridge/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.pocketsurface.PocketBridge;
+				SDKROOT = macosx;
+			};
+			name = Debug;
 		};
 		F29BAA43E1AF82E2E45B4E71 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -437,7 +531,6 @@
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
@@ -487,6 +580,15 @@
 			buildConfigurations = (
 				8120BFD86D2B831AB2207963 /* Debug */,
 				0BF8832255FE4F6B070121AB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F3C538043311334D8E3F10D5 /* Build configuration list for PBXNativeTarget "PocketBridge" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E281C000B765C3F4131F327C /* Debug */,
+				A0DCA54CFB60663DF38C31D0 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

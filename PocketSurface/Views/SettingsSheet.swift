@@ -29,11 +29,22 @@ struct SettingsSheet: View {
     private var connection: some View {
         Section("Connection") {
             Picker("Output", selection: $model.settings.transport) {
-                ForEach(MIDITransport.allCases) { Text($0.title).tag($0) }
+                ForEach(MIDITransport.selectable) { Text($0.title).tag($0) }
             }
-            if model.settings.transport == .network {
+            if model.settings.transport == .bridge {
+                LabeledContent("Status", value: model.engine.bridgeStatus)
+                Picker("Link", selection: $model.settings.bridgeLink) {
+                    ForEach(BridgeLink.allCases) { Text($0.title).tag($0) }
+                }
+                Text("Install and open Pocket Bridge on your Mac (a menu-bar app). With the phone plugged in by cable it connects over USB automatically; otherwise over Wi-Fi. In Logic the MIDI input is “Pocket Surface”.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            } else if model.settings.transport == .network {
                 LabeledContent("Computers connected", value: "\(model.engine.peerCount)")
                 Text("Mac: Audio MIDI Setup → MIDI Network Setup → select “\(model.engine.networkName.isEmpty ? "this iPhone" : model.engine.networkName)” → Connect. For steadier timing, set that peer's Latency to 40–60 ms.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            } else if model.settings.transport == .bluetooth {
+                LabeledContent("Bluetooth", value: model.engine.bluetoothStatus)
+                Text("Mac: Audio MIDI Setup → Window → Show MIDI Studio → Bluetooth icon → click Connect next to “Pocket Surface”. Logic then sees it as a MIDI input. Use one output at a time.")
                     .font(.footnote).foregroundStyle(.secondary)
             } else {
                 LabeledContent("USB source", value: model.engine.virtualSourceStatus == 0

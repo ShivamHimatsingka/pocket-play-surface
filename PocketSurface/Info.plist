@@ -20,9 +20,12 @@
 	<string>1.0</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Pocket Surface connects to your Mac over Bluetooth MIDI to play instruments in Logic Pro.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_apple-midi._udp</string>
+		<string>_pocketsurface._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Pocket Surface uses Network MIDI over your local network to play instruments on your Mac.</string>

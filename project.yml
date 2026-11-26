@@ -32,14 +32,38 @@ targets:
         # if it declares the audio background mode.
         UIBackgroundModes:
           - audio
+        NSBluetoothAlwaysUsageDescription: Pocket Surface connects to your Mac over Bluetooth MIDI to play instruments in Logic Pro.
         NSLocalNetworkUsageDescription: Pocket Surface uses Network MIDI over your local network to play instruments on your Mac.
         NSBonjourServices:
           - _apple-midi._udp
+          - _pocketsurface._tcp
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.pocketsurface.PocketSurface
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: NO
+  PocketBridge:
+    type: application
+    platform: macOS
+    deploymentTarget: "13.0"
+    sources:
+      - PocketBridge
+    info:
+      path: PocketBridge/Info.plist
+      properties:
+        CFBundleDisplayName: Pocket Bridge
+        LSUIElement: true
+        NSLocalNetworkUsageDescription: Pocket Bridge receives MIDI from the Pocket Surface iPhone app.
+        NSBonjourServices:
+          - _pocketsurface._tcp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.pocketsurface.PocketBridge
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        DEVELOPMENT_TEAM: ""
+        ENABLE_HARDENED_RUNTIME: NO
   PocketSurfaceTests:
     type: bundle.unit-test
     platform: iOS
