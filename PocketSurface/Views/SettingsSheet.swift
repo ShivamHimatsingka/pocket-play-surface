@@ -33,8 +33,7 @@ struct SettingsSheet: View {
             }
             if model.settings.transport == .network {
                 LabeledContent("Computers connected", value: "\(model.engine.peerCount)")
-                Toggle("Low-latency keep-alive", isOn: $model.settings.keepAlive)
-                Text("Mac: Audio MIDI Setup → MIDI Network Setup → select “\(model.engine.networkName.isEmpty ? "this iPhone" : model.engine.networkName)” → Connect. The keep-alive stops the phone's Wi-Fi from napping between notes.")
+                Text("Mac: Audio MIDI Setup → MIDI Network Setup → select “\(model.engine.networkName.isEmpty ? "this iPhone" : model.engine.networkName)” → Connect. For steadier timing, set that peer's Latency to 40–60 ms.")
                     .font(.footnote).foregroundStyle(.secondary)
             } else {
                 LabeledContent("USB source", value: model.engine.virtualSourceStatus == 0

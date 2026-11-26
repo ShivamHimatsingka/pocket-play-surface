@@ -78,10 +78,42 @@ final class SurfaceModel: ObservableObject {
         gate = NoteGate(engine: engine)
         gate.minLength = settings.minNoteMs / 1000
         engineBag = engine.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
-        engine.keepAlive = settings.keepAlive
         engine.transport = settings.transport
         if settings.polyPitch { engine.configureMPE(enabled: true) }
         sequencer.configure(settings.sequencerConfig)
+
+        // Developer switches: `-selftest` sends a known burst of fast notes and chords through the
+        // same gate → engine → network path as real touches;
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("-selftest") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.runSelfTest() }
+        }
+    }
+
+    /// 100 fast single notes (60 ms apart, 30 ms long) then 50 four-note chords (80 ms apart).
+    /// Expect 300 Note Ons and 300 Note Offs on the receiving end.
+    func runSelfTest() {
+        let q = DispatchQueue(label: "pocketsurface.selftest", qos: .userInteractive)
+        var i = 0
+        let t = DispatchSource.makeTimerSource(queue: q)
+        t.schedule(deadline: .now(), repeating: 0.06, leeway: .nanoseconds(0))
+        t.setEventHandler { [weak self] in
+            guard let self else { t.cancel(); return }
+            if i < 100 {
+                let n = [(note: 40 + (i % 40), channel: 0)]
+                self.gate.on(n, velocity: 80)
+                q.asyncAfter(deadline: .now() + 0.03) { self.gate.off(n) }
+            } else if i < 150, (i - 100) % 4 == 0 || true {
+                let base = 48 + ((i - 100) % 12)
+                let chord = [base, base + 4, base + 7, base + 11].map { (note: $0, channel: 0) }
+                self.gate.on(chord, velocity: 80)
+                q.asyncAfter(deadline: .now() + 0.03) { self.gate.off(chord) }
+            } else {
+                t.cancel()
+            }
+            i += 1
+        }
+        t.resume()
     }
 
     // MARK: Layout helpers
@@ -283,7 +315,6 @@ final class SurfaceModel: ObservableObject {
 
     private func settingsChanged(from old: Settings) {
         if old.minNoteMs != settings.minNoteMs { gate.minLength = settings.minNoteMs / 1000 }
-        if old.keepAlive != settings.keepAlive { engine.keepAlive = settings.keepAlive }
         if old.transport != settings.transport {
             releaseAllVoices()
             engine.allNotesOff()

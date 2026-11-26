@@ -20,7 +20,6 @@ final class MIDIEngine: ObservableObject {
     @Published private(set) var virtualSourceStatus: OSStatus = 0
     @Published var networkEnabled = true { didSet { applyNetwork() } }
     @Published var transport: MIDITransport = .network { didSet { updateRouting() } }
-    @Published var keepAlive = true { didSet { updateKeepAlive() } }
     @Published private(set) var timingTestRunning = false
 
     private var client = MIDIClientRef()
@@ -35,7 +34,6 @@ final class MIDIEngine: ObservableObject {
     private var routeNetwork = true
     private var routeVirtual = false
     private var refreshTimer: Timer?
-    private var keepAliveTimer: DispatchSourceTimer?
     private let realtimeQueue = DispatchQueue(label: "pocketsurface.midi.realtime", qos: .userInteractive)
 
     init() {
@@ -45,7 +43,6 @@ final class MIDIEngine: ObservableObject {
         MIDIOutputPortCreate(client, "Pocket Surface Out" as CFString, &outPort)
         applyNetwork()
         updateRouting()
-        updateKeepAlive()
         refreshTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
             self?.refreshStatus()
         }
@@ -54,7 +51,6 @@ final class MIDIEngine: ObservableObject {
 
     deinit {
         refreshTimer?.invalidate()
-        keepAliveTimer?.cancel()
         scratch.deallocate()
     }
 
@@ -65,7 +61,6 @@ final class MIDIEngine: ObservableObject {
         routeNetwork = (transport == .network) && networkEnabled
         routeVirtual = (transport == .usb)
         lock.unlock()
-        updateKeepAlive()
     }
 
     private func applyNetwork() {
@@ -83,23 +78,6 @@ final class MIDIEngine: ObservableObject {
         let session = MIDINetworkSession.default()
         peerCount = session.connections().count
         networkName = session.networkName
-    }
-
-    // MARK: Keep-alive (Wi-Fi only)
-
-    /// Phone Wi-Fi radios nap between sparse packets, adding jitter to Network MIDI. A tiny
-    /// Active Sensing byte every 50 ms keeps the radio awake. DAWs ignore it.
-    private func updateKeepAlive() {
-        keepAliveTimer?.cancel()
-        keepAliveTimer = nil
-        guard keepAlive, transport == .network, networkEnabled else { return }
-        let t = DispatchSource.makeTimerSource(queue: realtimeQueue)
-        t.schedule(deadline: .now() + 0.05, repeating: 0.05, leeway: .milliseconds(2))
-        t.setEventHandler { [weak self] in
-            self?.send(words: [0x1000_FE00], toVirtualSource: false)
-        }
-        t.resume()
-        keepAliveTimer = t
     }
 
     // MARK: Messages (channel is 0-based)
@@ -185,7 +163,7 @@ final class MIDIEngine: ObservableObject {
 
     private func send(_ word: UInt32) { send(words: [word]) }
 
-    private func send(words: [UInt32], toVirtualSource: Bool = true) {
+    private func send(words: [UInt32]) {
         guard !words.isEmpty else { return }
         lock.lock()
         defer { lock.unlock() }
@@ -194,7 +172,7 @@ final class MIDIEngine: ObservableObject {
         words.withUnsafeBufferPointer { buf in
             _ = MIDIEventListAdd(list, scratchSize, packet, 0, buf.count, buf.baseAddress!)
         }
-        if toVirtualSource, routeVirtual, source != 0 { MIDIReceivedEventList(source, list) }
+        if routeVirtual, source != 0 { MIDIReceivedEventList(source, list) }
         if routeNetwork, networkDestination != 0 { MIDISendEventList(outPort, networkDestination, list) }
     }
 }

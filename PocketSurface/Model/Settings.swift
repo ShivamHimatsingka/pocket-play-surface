@@ -35,8 +35,6 @@ struct Settings: Codable, Equatable {
     var glide = false
 
     var transport: MIDITransport = .network
-    /// Wi-Fi only: tiny Active Sensing byte every 50 ms so the phone's Wi-Fi radio stays awake.
-    var keepAlive = true
 
     var polyPitch = false
     var whiteKeys = 12
