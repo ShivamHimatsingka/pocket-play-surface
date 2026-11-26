@@ -85,8 +85,9 @@ final class SurfaceModel: ObservableObject {
         // Developer switches: `-selftest` sends a known burst of fast notes and chords through the
         // same gate → engine → network path as real touches;
         let args = ProcessInfo.processInfo.arguments
+        if args.contains("-usb") { engine.transport = .usb }      // in-memory override for testing
         if args.contains("-selftest") {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.runSelfTest() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + (args.contains("-late") ? 12 : 3)) { [weak self] in self?.runSelfTest() }
         }
     }
 

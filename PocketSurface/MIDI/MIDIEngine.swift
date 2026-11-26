@@ -40,6 +40,7 @@ final class MIDIEngine: ObservableObject {
         scratch = UnsafeMutableRawPointer.allocate(byteCount: scratchSize, alignment: 8)
         MIDIClientCreateWithBlock("Pocket Surface" as CFString, &client) { _ in }
         virtualSourceStatus = MIDISourceCreateWithProtocol(client, "Pocket Surface" as CFString, ._1_0, &source)
+        NSLog("PocketSurface: virtual source status=%d endpoint=%u", virtualSourceStatus, source)
         MIDIOutputPortCreate(client, "Pocket Surface Out" as CFString, &outPort)
         applyNetwork()
         updateRouting()

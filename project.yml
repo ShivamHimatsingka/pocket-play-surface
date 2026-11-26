@@ -28,6 +28,10 @@ targets:
           - UIInterfaceOrientationLandscapeRight
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
+        # CoreMIDI only lets an iOS app create a virtual MIDI source (needed for USB output)
+        # if it declares the audio background mode.
+        UIBackgroundModes:
+          - audio
         NSLocalNetworkUsageDescription: Pocket Surface uses Network MIDI over your local network to play instruments on your Mac.
         NSBonjourServices:
           - _apple-midi._udp
