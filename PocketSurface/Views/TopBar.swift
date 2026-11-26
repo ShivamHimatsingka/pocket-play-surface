@@ -5,13 +5,27 @@ struct TopBar: View {
     @Binding var showSettings: Bool
 
     var body: some View {
-        HStack(spacing: 8) {
+        // Wide phones get the mini keyboard; on small screens it drops out and the
+        // octave buttons keep the keyboard navigable.
+        ViewThatFits(in: .horizontal) {
+            bar(showOverview: true)
+            bar(showOverview: false)
+        }
+        .frame(height: 30)
+    }
+
+    private func bar(showOverview: Bool) -> some View {
+        HStack(spacing: 6) {
             sustain
             if model.settings.mode == .keys { chordMods }
-            MiniKeyboard(model: model)
-                .frame(minWidth: 40, maxWidth: .infinity)
-                .frame(height: 26)
-                .layoutPriority(-1)
+            if showOverview {
+                MiniKeyboard(model: model)
+                    .frame(minWidth: 90, maxWidth: .infinity)
+                    .frame(height: 26)
+            } else {
+                Spacer(minLength: 0)
+            }
+            if model.settings.mode == .keys { octaveButtons }
             arp
             if model.settings.mode == .keys {
                 PillToggle(title: "Poly Pitch", isOn: $model.settings.polyPitch)
@@ -26,12 +40,29 @@ struct TopBar: View {
                 Image(systemName: "ellipsis")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(Theme.text)
-                    .frame(width: 32, height: 26)
+                    .frame(width: 30, height: 26)
                     .background(Theme.control, in: RoundedRectangle(cornerRadius: 6))
             }
             .buttonStyle(.plain)
         }
-        .frame(height: 30)
+    }
+
+    private var octaveButtons: some View {
+        HStack(spacing: 1) {
+            octaveButton("chevron.left", by: -1)
+            octaveButton("chevron.right", by: 1)
+        }
+    }
+
+    private func octaveButton(_ symbol: String, by octaves: Int) -> some View {
+        Button { model.shiftKeyboard(octaves: octaves) } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(Theme.text)
+                .frame(width: 26, height: 26)
+                .background(Theme.control, in: RoundedRectangle(cornerRadius: 6))
+        }
+        .buttonStyle(.plain)
     }
 
     /// Momentary sustain pedal (hold the button), with a lock to latch it.
@@ -46,7 +77,7 @@ struct TopBar: View {
                     onEnded: { _ in if !model.sustainLocked { model.setSustain(false) } }
                 )
             }
-            .frame(width: 70, height: 26)
+            .frame(width: 66, height: 26)
             Button {
                 model.sustainLocked.toggle()
                 model.setSustain(model.sustainLocked)
@@ -54,7 +85,7 @@ struct TopBar: View {
                 Image(systemName: model.sustainLocked ? "lock.fill" : "lock.open")
                     .font(.system(size: 11))
                     .foregroundStyle(model.sustainLocked ? Theme.accent : Theme.dimText)
-                    .frame(width: 24, height: 26)
+                    .frame(width: 22, height: 26)
             }
             .buttonStyle(.plain)
         }
@@ -78,6 +109,9 @@ struct TopBar: View {
                 }
                 Picker("Rate", selection: $model.settings.arpDivision) {
                     Text("1/8").tag(8); Text("1/16").tag(16); Text("1/32").tag(32)
+                }
+                Picker("Octaves", selection: $model.settings.arpOctaves) {
+                    ForEach(1...4, id: \.self) { Text("\($0)").tag($0) }
                 }
             } label: {
                 Image(systemName: "chevron.down")

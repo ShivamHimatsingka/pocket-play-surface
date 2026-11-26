@@ -30,19 +30,38 @@ struct ChordModifiers: Equatable {
 
 enum ChordQuality { case major, minor }
 
+/// Chord pads, voiced the way Logic Pro 13's Play Surface voices them (measured by
+/// pressing its pads and reading which keys light up): every chord tone is folded
+/// into the single octave starting at C2 (MIDI 48), so chords never jump register.
+///  - Top row "C5, C♯5 …" are POWER CHORDS (root + fifth), not single notes.
+///  - 7: major 7th on major pads, minor 7th on minor pads (dim → diminished 7th).
+///  - Sus: sus2 on major pads, sus4 on minor pads.
+///  - Dim: diminished triad.  Alt: augmented fifth.
 enum Chords {
-    /// Notes (MIDI) for a triad on `root`, shaped by the modifier buttons.
-    /// 7 = flat seventh (dim → diminished seventh), Sus = suspended 4th,
-    /// Dim = diminished triad, Alt = first inversion.
+    /// C2: the bottom of the octave all pad chords are folded into.
+    static let foldBase = 48
+
+    /// `root` is a pitch class 0…11 (C = 0).
+    static func power(root: Int) -> [Int] {
+        fold(root: root, intervals: [0, 7])
+    }
+
     static func notes(root: Int, quality: ChordQuality, mods: ChordModifiers) -> [Int] {
         var third = quality == .major ? 4 : 3
         var fifth = 7
         if mods.dim { third = 3; fifth = 6 }
-        if mods.sus { third = 5 }
+        else if mods.alt { fifth = 8 }
+        if mods.sus && !mods.dim { third = quality == .major ? 2 : 5 }
         var intervals = [0, third, fifth]
-        if mods.seven { intervals.append(mods.dim ? 9 : 10) }
-        if mods.alt { intervals[0] += 12 }
-        return intervals.sorted().map { min(max(root + $0, 0), 127) }
+        if mods.seven {
+            intervals.append(mods.dim ? 9 : (quality == .major && !mods.sus ? 11 : 10))
+        }
+        return fold(root: root, intervals: intervals)
+    }
+
+    private static func fold(root: Int, intervals: [Int]) -> [Int] {
+        let pcs = intervals.map { (((root + $0) % 12) + 12) % 12 }
+        return Array(Set(pcs)).map { foldBase + $0 }.sorted()
     }
 }
 

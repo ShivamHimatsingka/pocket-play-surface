@@ -1,30 +1,51 @@
 import CoreMIDI
 import Foundation
 
-/// Thin CoreMIDI wrapper. Sends MIDI 1.0 channel-voice messages two ways:
-///  - to the Network MIDI (RTP-MIDI) session, which a Mac connects to via
-///    Audio MIDI Setup → MIDI Network Setup (nothing to install on the Mac)
-///  - to a local virtual source ("Pocket Surface"), handy for testing and
-///    for other apps on the same device.
+/// Where MIDI goes. Only one is active at a time so Logic never receives every note twice.
+enum MIDITransport: String, Codable, CaseIterable, Identifiable {
+    /// Wi-Fi (or Ethernet-over-USB) via Apple's Network MIDI session.
+    case network
+    /// Plain USB cable: a CoreMIDI virtual source that macOS exposes for a connected iPhone.
+    case usb
+
+    var id: String { rawValue }
+    var title: String { self == .network ? "Wi-Fi (Network MIDI)" : "USB cable" }
+}
+
+/// Thin CoreMIDI wrapper. Safe to call from any thread.
 final class MIDIEngine: ObservableObject {
     @Published private(set) var peerCount = 0
     @Published private(set) var networkName = ""
+    /// 0 = the virtual source exists (USB mode can work). Anything else is the OSStatus error.
+    @Published private(set) var virtualSourceStatus: OSStatus = 0
     @Published var networkEnabled = true { didSet { applyNetwork() } }
+    @Published var transport: MIDITransport = .network { didSet { updateRouting() } }
+    @Published var keepAlive = true { didSet { updateKeepAlive() } }
+    @Published private(set) var timingTestRunning = false
 
     private var client = MIDIClientRef()
     private(set) var source = MIDIEndpointRef()
-    var clientRef: MIDIClientRef { client }
     private var outPort = MIDIPortRef()
+    private var networkDestination = MIDIEndpointRef()
+    var clientRef: MIDIClientRef { client }
+
     private let scratchSize = 512
     private let scratch: UnsafeMutableRawPointer
+    private let lock = NSLock()
+    private var routeNetwork = true
+    private var routeVirtual = false
     private var refreshTimer: Timer?
+    private var keepAliveTimer: DispatchSourceTimer?
+    private let realtimeQueue = DispatchQueue(label: "pocketsurface.midi.realtime", qos: .userInteractive)
 
     init() {
         scratch = UnsafeMutableRawPointer.allocate(byteCount: scratchSize, alignment: 8)
         MIDIClientCreateWithBlock("Pocket Surface" as CFString, &client) { _ in }
-        MIDISourceCreateWithProtocol(client, "Pocket Surface" as CFString, ._1_0, &source)
+        virtualSourceStatus = MIDISourceCreateWithProtocol(client, "Pocket Surface" as CFString, ._1_0, &source)
         MIDIOutputPortCreate(client, "Pocket Surface Out" as CFString, &outPort)
         applyNetwork()
+        updateRouting()
+        updateKeepAlive()
         refreshTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
             self?.refreshStatus()
         }
@@ -33,15 +54,28 @@ final class MIDIEngine: ObservableObject {
 
     deinit {
         refreshTimer?.invalidate()
+        keepAliveTimer?.cancel()
         scratch.deallocate()
     }
 
-    // MARK: Network session
+    // MARK: Routing
+
+    private func updateRouting() {
+        lock.lock()
+        routeNetwork = (transport == .network) && networkEnabled
+        routeVirtual = (transport == .usb)
+        lock.unlock()
+        updateKeepAlive()
+    }
 
     private func applyNetwork() {
         let session = MIDINetworkSession.default()
         session.isEnabled = networkEnabled
         session.connectionPolicy = .anyone
+        lock.lock()
+        networkDestination = session.destinationEndpoint()   // cached, not looked up per message
+        lock.unlock()
+        updateRouting()
         refreshStatus()
     }
 
@@ -51,32 +85,62 @@ final class MIDIEngine: ObservableObject {
         networkName = session.networkName
     }
 
+    // MARK: Keep-alive (Wi-Fi only)
+
+    /// Phone Wi-Fi radios nap between sparse packets, adding jitter to Network MIDI. A tiny
+    /// Active Sensing byte every 50 ms keeps the radio awake. DAWs ignore it.
+    private func updateKeepAlive() {
+        keepAliveTimer?.cancel()
+        keepAliveTimer = nil
+        guard keepAlive, transport == .network, networkEnabled else { return }
+        let t = DispatchSource.makeTimerSource(queue: realtimeQueue)
+        t.schedule(deadline: .now() + 0.05, repeating: 0.05, leeway: .milliseconds(2))
+        t.setEventHandler { [weak self] in
+            self?.send(words: [0x1000_FE00], toVirtualSource: false)
+        }
+        t.resume()
+        keepAliveTimer = t
+    }
+
     // MARK: Messages (channel is 0-based)
 
     func noteOn(_ note: Int, velocity: Int, channel: Int) {
-        send(0x90 | UInt8(clamping: channel), UInt8(clamping: note), UInt8(clamping: max(1, velocity)))
+        send(Self.word(0x90 | UInt8(clamping: channel), UInt8(clamping: note), UInt8(clamping: max(1, velocity))))
     }
 
     func noteOff(_ note: Int, channel: Int) {
-        send(0x80 | UInt8(clamping: channel), UInt8(clamping: note), 0)
+        send(Self.word(0x80 | UInt8(clamping: channel), UInt8(clamping: note), 0))
+    }
+
+    /// Several notes in one packet, so a chord is a single datagram.
+    func noteOns(_ notes: [(note: Int, channel: Int)], velocity: Int) {
+        send(words: notes.map { n in
+            Self.word(0x90 | UInt8(clamping: n.channel), UInt8(clamping: n.note), UInt8(clamping: max(1, velocity)))
+        })
+    }
+
+    func noteOffs(_ notes: [(note: Int, channel: Int)]) {
+        send(words: notes.map { n in Self.word(0x80 | UInt8(clamping: n.channel), UInt8(clamping: n.note), 0) })
     }
 
     func controlChange(_ cc: Int, value: Int, channel: Int) {
-        send(0xB0 | UInt8(clamping: channel), UInt8(clamping: cc), UInt8(clamping: value))
+        send(Self.word(0xB0 | UInt8(clamping: channel), UInt8(clamping: cc), UInt8(clamping: value)))
     }
 
     /// `value` is 14-bit, 8192 = centre.
     func pitchBend(_ value: Int, channel: Int) {
         let v = min(max(value, 0), 16383)
-        send(0xE0 | UInt8(clamping: channel), UInt8(v & 0x7F), UInt8((v >> 7) & 0x7F))
+        send(Self.word(0xE0 | UInt8(clamping: channel), UInt8(v & 0x7F), UInt8((v >> 7) & 0x7F)))
     }
 
     func allNotesOff() {
+        var words: [UInt32] = []
         for ch in 0..<16 {
-            controlChange(64, value: 0, channel: ch)   // sustain off
-            controlChange(123, value: 0, channel: ch)  // all notes off
-            pitchBend(8192, channel: ch)
+            words.append(Self.word(0xB0 | UInt8(ch), 64, 0))    // sustain off
+            words.append(Self.word(0xB0 | UInt8(ch), 123, 0))   // all notes off
+            words.append(Self.word(0xE0 | UInt8(ch), 0, 64))    // pitch bend centre
         }
+        send(words: words)
     }
 
     /// MPE lower zone: master = ch 1, members = ch 2…16 with ±24 semitone bend range.
@@ -87,23 +151,50 @@ final class MIDIEngine: ObservableObject {
             controlChange(6, value: data, channel: channel)
             controlChange(38, value: 0, channel: channel)
         }
-        rpn(0, 6, enabled ? 15 : 0, channel: 0)           // MPE Configuration Message
-        if enabled {
-            for ch in 1...15 { rpn(0, 0, 24, channel: ch) } // pitch-bend range
+        rpn(0, 6, enabled ? 15 : 0, channel: 0)
+        if enabled { for ch in 1...15 { rpn(0, 0, 24, channel: ch) } }
+    }
+
+    // MARK: Timing test
+
+    /// Sends 60 silent messages (CC 119 on channel 16) exactly 100 ms apart from a real-time
+    /// queue. Measure inter-arrival jitter on the Mac to compare Wi-Fi with USB.
+    func runTimingTest() {
+        guard !timingTestRunning else { return }
+        timingTestRunning = true
+        var count = 0
+        let t = DispatchSource.makeTimerSource(queue: realtimeQueue)
+        t.schedule(deadline: .now() + 0.2, repeating: 0.1, leeway: .nanoseconds(0))
+        t.setEventHandler { [weak self] in
+            guard let self else { return }
+            self.send(Self.word(0xBF, 119, UInt8(count % 128)))
+            count += 1
+            if count >= 60 {
+                t.cancel()
+                DispatchQueue.main.async { self.timingTestRunning = false }
+            }
         }
+        t.resume()
     }
 
     // MARK: Sending
 
-    private func send(_ status: UInt8, _ d1: UInt8, _ d2: UInt8) {
-        var word: UInt32 = (0x2 << 28) | (UInt32(status) << 16) | (UInt32(d1) << 8) | UInt32(d2)
+    private static func word(_ status: UInt8, _ d1: UInt8, _ d2: UInt8) -> UInt32 {
+        (0x2 << 28) | (UInt32(status) << 16) | (UInt32(d1) << 8) | UInt32(d2)
+    }
+
+    private func send(_ word: UInt32) { send(words: [word]) }
+
+    private func send(words: [UInt32], toVirtualSource: Bool = true) {
+        guard !words.isEmpty else { return }
+        lock.lock()
+        defer { lock.unlock() }
         let list = scratch.assumingMemoryBound(to: MIDIEventList.self)
         let packet = MIDIEventListInit(list, ._1_0)
-        _ = MIDIEventListAdd(list, scratchSize, packet, 0, 1, &word)
-        // The virtual source can be unavailable (e.g. in the iOS Simulator); network still works.
-        if source != 0 { MIDIReceivedEventList(source, list) }
-        if networkEnabled {
-            MIDISendEventList(outPort, MIDINetworkSession.default().destinationEndpoint(), list)
+        words.withUnsafeBufferPointer { buf in
+            _ = MIDIEventListAdd(list, scratchSize, packet, 0, buf.count, buf.baseAddress!)
         }
+        if toVirtualSource, routeVirtual, source != 0 { MIDIReceivedEventList(source, list) }
+        if routeNetwork, networkDestination != 0 { MIDISendEventList(outPort, networkDestination, list) }
     }
 }

@@ -29,7 +29,7 @@ final class SurfaceModelTests: XCTestCase {
     func testChordPadsHighlightAndRelease() {
         let m = makeModel()
         m.press(id: 5, notes: m.chordNotes(col: 0, row: 2), velocity: 100, pad: 24)
-        XCTAssertEqual(m.pressedNotes.keys.sorted(), [60, 64, 67])
+        XCTAssertEqual(m.pressedNotes.keys.sorted(), [48, 52, 55])
         XCTAssertTrue(m.pressedChordPads.contains(24))
         m.end(5)
         XCTAssertTrue(m.pressedNotes.isEmpty)
@@ -39,8 +39,8 @@ final class SurfaceModelTests: XCTestCase {
     func testChordModifiersChangePads() {
         let m = makeModel()
         m.mods.seven = true
-        XCTAssertEqual(m.chordNotes(col: 7, row: 2), [67, 71, 74, 77])   // G7
-        XCTAssertEqual(m.chordNotes(col: 0, row: 0), [84])                // single note row
+        XCTAssertEqual(m.chordNotes(col: 7, row: 2), [50, 54, 55, 59])   // Gmaj7, folded into C2 octave
+        XCTAssertEqual(m.chordNotes(col: 0, row: 0), [48, 55])            // C5 power chord
     }
 
     func testPressingAgainOnSameTouchReplacesNote() {

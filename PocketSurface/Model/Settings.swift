@@ -24,13 +24,18 @@ struct Settings: Codable, Equatable {
     var radiusMin = 6.0
     var radiusMax = 20.0
     /// How long to watch a finger's contact grow before sending Note On.
-    var contactDelayMs = 10.0
+    var contactDelayMs = 6.0
+
+    var transport: MIDITransport = .network
+    /// Wi-Fi only: tiny Active Sensing byte every 50 ms so the phone's Wi-Fi radio stays awake.
+    var keepAlive = true
 
     var polyPitch = false
     var whiteKeys = 12
     var startWhiteIndex = Music.whiteIndex(ofNote: 48)
     var channel = 1
-    var chordRoot = 60
+    /// Shifts all chord pads by whole octaves (Logic's default is 0).
+    var chordOctave = 0
     var showChords = true
     var mode: SurfaceMode = .keys
 
@@ -39,9 +44,9 @@ struct Settings: Codable, Equatable {
     var arpDivision = 16
     var arpOctaves = 1
     var bpm = 120.0
-    var noteRepeat = true
+    var noteRepeat = false
 
-    private static let key = "pocketsurface.settings.v1"
+    private static let key = "pocketsurface.settings.v2"
 
     static func load() -> Settings {
         guard let data = UserDefaults.standard.data(forKey: key),
@@ -53,5 +58,9 @@ struct Settings: Codable, Equatable {
         if let data = try? JSONEncoder().encode(self) {
             UserDefaults.standard.set(data, forKey: Settings.key)
         }
+    }
+
+    var sequencerConfig: Sequencer.Config {
+        Sequencer.Config(arpOn: arpOn, pattern: arpPattern, division: arpDivision, octaves: arpOctaves, bpm: bpm)
     }
 }

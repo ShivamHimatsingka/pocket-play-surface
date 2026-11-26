@@ -19,9 +19,8 @@ struct ChordPadsView: View {
                             let accidental = Music.isBlack(col)
                             ctx.fill(Path(roundedRect: rect, cornerRadius: 6),
                                      with: .color(down ? Theme.accent : (accidental ? Theme.padAccidental : Theme.pad)))
-                            let root = row == 0 ? 84 + col : model.settings.chordRoot + col
-                            let name = row == 0 ? Music.label(root)
-                                : Music.pitchClassName(root) + (row == 1 ? "m" : "")
+                            // Top row are power chords ("C5" = root + fifth), as in Logic.
+                            let name = Music.pitchClassName(col) + (row == 0 ? "5" : (row == 1 ? "m" : ""))
                             ctx.draw(Text(name).font(.system(size: 12, weight: .medium))
                                 .foregroundColor(down ? .white : Color(white: 0.4)),
                                      at: CGPoint(x: rect.midX, y: rect.midY))

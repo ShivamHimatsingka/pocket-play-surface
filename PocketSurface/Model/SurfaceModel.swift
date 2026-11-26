@@ -1,10 +1,11 @@
 import Combine
 import SwiftUI
 
-/// All playing state: which fingers hold which notes, sustain, arpeggiator,
-/// note repeat, MPE channel allocation, and velocity resolution.
+/// All playing state: which fingers hold which notes, sustain, MPE channel allocation,
+/// and velocity resolution. Timing-critical repeating (arp / note repeat) lives in `Sequencer`.
 final class SurfaceModel: ObservableObject {
     let engine = MIDIEngine()
+    let sequencer: Sequencer
     private var engineBag: AnyCancellable?
 
     @Published var settings = Settings.load() {
@@ -35,10 +36,6 @@ final class SurfaceModel: ObservableObject {
     }
 
     private var voices: [Int: Voice] = [:]
-    private var repeatTimers: [Int: Timer] = [:]
-    private var arpTimer: Timer?
-    private var arpStep = 0
-    private var arpDirectionUp = true
     private var memberChannel = 0
 
     private struct Pending { var pressure: Double; var relY: Double; var start: (Int) -> Void }
@@ -47,8 +44,12 @@ final class SurfaceModel: ObservableObject {
     private var baseChannel: Int { min(max(settings.channel, 1), 16) - 1 }
 
     init() {
+        sequencer = Sequencer(engine: engine)
         engineBag = engine.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
+        engine.keepAlive = settings.keepAlive
+        engine.transport = settings.transport
         if settings.polyPitch { engine.configureMPE(enabled: true) }
+        sequencer.configure(settings.sequencerConfig)
     }
 
     // MARK: Layout helpers
@@ -65,6 +66,13 @@ final class SurfaceModel: ObservableObject {
         let count = min(max(settings.whiteKeys, 5), total)
         let start = Int((f * Double(total)).rounded()) - count / 2
         settings.startWhiteIndex = min(max(start, 0), total - count)
+    }
+
+    /// Octave buttons: one octave = 7 white keys.
+    func shiftKeyboard(octaves: Int) {
+        let total = Music.whiteKeys.count
+        let count = min(max(settings.whiteKeys, 5), total)
+        settings.startWhiteIndex = min(max(settings.startWhiteIndex + 7 * octaves, 0), total - count)
     }
 
     // MARK: Velocity
@@ -84,6 +92,7 @@ final class SurfaceModel: ObservableObject {
     /// Resolve a velocity for a new touch, then call `start`. In the size-aware
     /// modes the note is held back a few ms so the finger's contact patch can
     /// grow, which is what makes soft vs. hard taps distinguishable on glass.
+    /// The hold-back is a fixed delay, so it shifts every note equally.
     func begin(_ s: TouchSample, relY: Double, start: @escaping (Int) -> Void) {
         let mode = settings.velocityMode
         if mode == .fixed || mode == .position {
@@ -132,10 +141,10 @@ final class SurfaceModel: ObservableObject {
         if let pad { pressedChordPads.insert(pad) }
 
         if settings.arpOn && !repeats {
-            startArpIfNeeded()
+            sequencer.setArp(id: id, notes: notes, velocity: velocity, channel: baseChannel)
         } else {
             sound(v)
-            if repeats { startRepeat(id: id) }
+            if repeats { sequencer.addRepeater(id: id, notes: notes, channels: channels, velocity: velocity) }
         }
     }
 
@@ -146,22 +155,25 @@ final class SurfaceModel: ObservableObject {
         }
         if let pad = v.pad { pressedChordPads.remove(pad) }
 
-        repeatTimers.removeValue(forKey: id)?.invalidate()
-        if !(settings.arpOn && !v.repeats) {
+        if v.repeats {
+            sequencer.removeRepeater(id: id)
+            unsound(v)
+        } else if settings.arpOn {
+            sequencer.removeArp(id: id)
+        } else {
             unsound(v)
         }
-        if v.polyChannelsUsed(base: baseChannel) {
-            for ch in v.channels { engine.pitchBend(8192, channel: ch) }
+        if v.channels.contains(where: { $0 != baseChannel }) {
+            for ch in Set(v.channels) { engine.pitchBend(8192, channel: ch) }
         }
-        if settings.arpOn { stopArpIfIdle() }
     }
 
     private func sound(_ v: Voice) {
-        for (n, ch) in zip(v.notes, v.channels) { engine.noteOn(n, velocity: v.velocity, channel: ch) }
+        engine.noteOns(Array(zip(v.notes, v.channels)).map { (note: $0, channel: $1) }, velocity: v.velocity)
     }
 
     private func unsound(_ v: Voice) {
-        for (n, ch) in zip(v.notes, v.channels) { engine.noteOff(n, channel: ch) }
+        engine.noteOffs(Array(zip(v.notes, v.channels)).map { (note: $0, channel: $1) })
     }
 
     private func nextMemberChannel() -> Int {
@@ -181,12 +193,16 @@ final class SurfaceModel: ObservableObject {
 
     static let chordColumns = 12
 
+    /// Row 0 = power chords (C5 …), row 1 = minor, row 2 = major. Voiced like Logic's Play Surface.
     func chordNotes(col: Int, row: Int) -> [Int] {
+        let notes: [Int]
         switch row {
-        case 0: return [84 + col]
-        case 1: return Chords.notes(root: settings.chordRoot + col, quality: .minor, mods: mods)
-        default: return Chords.notes(root: settings.chordRoot + col, quality: .major, mods: mods)
+        case 0: notes = Chords.power(root: col)
+        case 1: notes = Chords.notes(root: col, quality: .minor, mods: mods)
+        default: notes = Chords.notes(root: col, quality: .major, mods: mods)
         }
+        let shift = settings.chordOctave * 12
+        return notes.map { min(max($0 + shift, 0), 127) }
     }
 
     static let drumNames = ["Kick", "Rim", "Snare", "Clap", "Tom Lo", "HH Cl", "Tom Mid", "HH Op",
@@ -211,9 +227,7 @@ final class SurfaceModel: ObservableObject {
     }
 
     func panic() {
-        for t in repeatTimers.values { t.invalidate() }
-        repeatTimers.removeAll()
-        arpTimer?.invalidate(); arpTimer = nil
+        sequencer.stopAll()
         voices.removeAll(); pending.removeAll()
         pressedNotes = [:]; pressedChordPads = []
         sustainDown = false; sustainLocked = false
@@ -221,95 +235,26 @@ final class SurfaceModel: ObservableObject {
         engine.allNotesOff()
     }
 
-    // MARK: Arpeggiator + note repeat
-
-    private var stepInterval: TimeInterval {
-        // division = notes per whole note (4/4): 16 → sixteenth notes.
-        (60.0 / max(settings.bpm, 20)) * (4.0 / Double(max(settings.arpDivision, 1)))
-    }
-
-    private func startRepeat(id: Int) {
-        let t = Timer(timeInterval: stepInterval, repeats: true) { [weak self] _ in
-            guard let self, let v = self.voices[id] else { return }
-            self.unsound(v)
-            self.sound(v)
-        }
-        RunLoop.main.add(t, forMode: .common)
-        repeatTimers[id] = t
-    }
-
-    private func startArpIfNeeded() {
-        guard arpTimer == nil else { return }
-        arpStep = 0
-        arpDirectionUp = true
-        arpTick()
-        let t = Timer(timeInterval: stepInterval, repeats: true) { [weak self] _ in self?.arpTick() }
-        RunLoop.main.add(t, forMode: .common)
-        arpTimer = t
-    }
-
-    private func stopArpIfIdle() {
-        if !voices.values.contains(where: { !$0.repeats }) {
-            arpTimer?.invalidate()
-            arpTimer = nil
-        }
-    }
-
-    private func arpTick() {
-        let held = voices.values.filter { !$0.repeats }
-        guard !held.isEmpty else { return }
-        let base = Array(Set(held.flatMap { $0.notes })).sorted()
-        var seq: [Int] = []
-        for oct in 0..<max(settings.arpOctaves, 1) { seq += base.map { $0 + 12 * oct } }
-        seq = seq.filter { $0 <= 127 }
-        guard !seq.isEmpty else { return }
-
-        let note: Int
-        switch settings.arpPattern {
-        case .up:
-            note = seq[arpStep % seq.count]; arpStep += 1
-        case .down:
-            note = seq[seq.count - 1 - (arpStep % seq.count)]; arpStep += 1
-        case .upDown:
-            if seq.count == 1 { note = seq[0] } else {
-                note = seq[min(max(arpStep, 0), seq.count - 1)]
-                if arpDirectionUp { arpStep += 1; if arpStep >= seq.count - 1 { arpDirectionUp = false } }
-                else { arpStep -= 1; if arpStep <= 0 { arpDirectionUp = true } }
-            }
-        case .random:
-            note = seq.randomElement() ?? seq[0]
-        }
-        let vel = held.first?.velocity ?? 90
-        let ch = baseChannel
-        engine.noteOn(note, velocity: vel, channel: ch)
-        DispatchQueue.main.asyncAfter(deadline: .now() + stepInterval * 0.7) { [weak self] in
-            self?.engine.noteOff(note, channel: ch)
-        }
-    }
-
     // MARK: Settings reactions
 
     private func settingsChanged(from old: Settings) {
-        if old.polyPitch != settings.polyPitch {
-            engine.configureMPE(enabled: settings.polyPitch)
+        if old.keepAlive != settings.keepAlive { engine.keepAlive = settings.keepAlive }
+        if old.transport != settings.transport {
+            releaseAllVoices()
+            engine.allNotesOff()
+            engine.transport = settings.transport
         }
+        if old.polyPitch != settings.polyPitch { engine.configureMPE(enabled: settings.polyPitch) }
         if old.arpOn != settings.arpOn || old.mode != settings.mode {
-            panicVoicesOnly()
+            releaseAllVoices()
+            engine.allNotesOff()
         }
-        if old.arpDivision != settings.arpDivision || old.bpm != settings.bpm, arpTimer != nil {
-            arpTimer?.invalidate(); arpTimer = nil
-            if voices.values.contains(where: { !$0.repeats }) { startArpIfNeeded() }
-        }
+        if old.sequencerConfig != settings.sequencerConfig { sequencer.configure(settings.sequencerConfig) }
     }
 
     /// Release everything that is sounding without touching UI controller state.
-    private func panicVoicesOnly() {
+    private func releaseAllVoices() {
         for id in Array(voices.keys) { release(id: id) }
-        arpTimer?.invalidate(); arpTimer = nil
-        engine.allNotesOff()
+        sequencer.stopAll()
     }
-}
-
-private extension SurfaceModel.Voice {
-    func polyChannelsUsed(base: Int) -> Bool { channels.contains { $0 != base } }
 }

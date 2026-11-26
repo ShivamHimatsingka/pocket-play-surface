@@ -1,78 +1,95 @@
 # Pocket Surface
 
-A multi-touch **Play Surface for iPhone** that plays Logic Pro (or anything that accepts MIDI) wirelessly.
-It copies the layout of Logic Pro 13's Play Surface, the keyboard you get on an iPad through Sidecar, so
-it works on iPhones that can't use Sidecar, including iOS 18.
+A multi-touch **Play Surface for iPhone** that plays Logic Pro (or anything that accepts MIDI).
+It copies the layout and chord voicings of Logic Pro 13's Play Surface, the keyboard you get on an iPad
+through Sidecar, so it works on iPhones that can't use Sidecar, including iOS 18.
 
-Nothing to install on the Mac. It uses Apple's built-in **Network MIDI**.
+Nothing to install on the Mac. It sends **Network MIDI over Wi-Fi** or plain **USB**.
 
 ## What's in it
 
 | Play Surface piece | Pocket Surface |
 | --- | --- |
-| Keyboard with 10-finger multi-touch | Yes, scrollable 88-key range via the mini keyboard in the top bar |
-| Chord pads (notes / minor / major × 12) | Yes, with **7 · Sus · Dim · Alt** modifiers |
-| Velocity, Mod, Pitch strips | Yes. Velocity sets the fixed value, or the ceiling in dynamic modes; Mod → CC1; Pitch → bend, springs back |
-| Sustain (+ lock) | Yes, hold the button or latch it with the lock |
-| Poly Pitch | Yes, via MPE: slide a finger sideways to bend only that note |
-| Arpeggiator | Up / Down / Up-Down / Random, 1/8–1/32, 1–4 octaves |
-| Drum pads + Note Repeat | Yes, 4×4 GM layout |
+| Keyboard with 10-finger multi-touch | Yes. Octave ◀ ▶ buttons and a draggable 88-key overview |
+| Top pad row **C5 … B5** | **Power chords** (root + fifth), exactly as Logic voices them |
+| Minor and major chord pads | Voiced like Logic: every tone folded into the octave starting at C2 |
+| **7 · Sus · Dim · Alt** | 7 = major 7th (major) / minor 7th (minor); Sus = sus2 (major) / sus4 (minor); Dim = diminished; Alt = augmented |
+| Velocity, Mod, Pitch strips | Velocity = fixed value or ceiling; Mod → CC1; Pitch bends and springs back |
+| Sustain (+ lock) | Hold the button, or latch it with the lock |
+| Poly Pitch | Via MPE: slide a finger sideways to bend only that note |
+| Arpeggiator | Up / Down / Up-Down / Random, 1/8–1/32, 1–4 octaves, on a steady clock |
+| Drum pads + Note Repeat | 4×4 GM layout; Repeat is off by default |
+
+The chord voicings were measured by pressing every kind of pad in Logic Pro 13 and reading which keys lit up.
 
 ### Velocity on a phone with no pressure sensor
-iPhones can't measure force, so Pocket Surface estimates it:
+iPhones can't measure force, so velocity is estimated from:
 
 - **Key position**: higher on the key = softer, lower = harder.
-- **Touch size**: a harder tap flattens the fingertip and its contact patch grows. The note is held back a few ms
-  (default 10) to read the patch before sending Note On.
+- **Touch size**: a harder tap flattens the fingertip so its contact patch grows. Note On is held back by a fixed
+  few ms (default 6) to read the patch, so every note is delayed equally.
 - **Position + size** (default) blends both. **Fixed** sends the Velocity-strip value.
 
 Tune it in **⋯ → Velocity**; the test pad shows your measured radius and the resulting velocity.
-iPads and Apple Pencil that report real force use that instead.
 
-## Run it (free Apple ID is enough)
+## Run it (a free Apple ID is enough)
 
 ```bash
-brew install xcodegen      # only needed if you change project.yml
 open PocketSurface.xcodeproj
 ```
 
-1. In Xcode select the **PocketSurface** target → *Signing & Capabilities* → choose your personal team.
-   If signing complains, change the bundle identifier to something unique.
-2. Plug in your iPhone, pick it as the run destination, press ▶︎.
-3. On the phone: *Settings → General → VPN & Device Management* → trust your developer profile.
-   Allow **Local Network** when the app asks. Free-account builds expire after 7 days; just re-run from Xcode.
+1. Select the **PocketSurface** target → *Signing & Capabilities* → choose your personal team. If signing
+   complains, change the bundle identifier to something unique.
+2. Plug in the iPhone, pick it as the run destination, press ▶︎.
+3. On the phone: *Settings → General → VPN & Device Management* → trust your profile, and allow **Local Network**.
+   Free-account builds expire after 7 days; just re-run from Xcode.
 
 ## Connect to Logic
 
-1. iPhone and Mac on the same Wi-Fi.
-2. Mac: **Audio MIDI Setup → Window → Show MIDI Studio → MIDI Network Setup**.
-3. Select the iPhone under *Directory* and click **Connect**.
-4. Open Logic and arm a software-instrument track. The iPhone appears as a MIDI source automatically.
+Pick the transport in **⋯ → Connection → Output**. Use one at a time or notes will double.
 
-The Mac-side cost is the built-in CoreMIDI network driver, so there is no extra app and almost no CPU.
+### Wi-Fi (Network MIDI)
+1. iPhone and Mac on the same network.
+2. Mac: **Audio MIDI Setup → Window → Show MIDI Studio → MIDI Network Setup**.
+3. Create a Session (RTP-MIDI), tick *Enabled*, select the iPhone under *Directory*, click **Connect**.
+4. Logic picks it up automatically.
+
+**Smoothing out lag:** Wi-Fi adds jitter. Two things help:
+- Leave **Low-latency keep-alive** on. It stops the phone's Wi-Fi radio from napping between notes.
+- In MIDI Network Setup select the iPhone under *Connected Peers* and set **Latency** to about 10–20 ms. Notes arrive
+  a few ms later but at a *constant* delay instead of random hiccups.
+
+### USB cable
+1. Plug the iPhone into the Mac.
+2. Mac: **Audio MIDI Setup → Window → Show Audio Devices**, select the iPhone, click **Enable**.
+3. Set Output to **USB cable**. "Pocket Surface" appears as a MIDI input in Logic.
+
+### Check your timing
+**⋯ → Connection → Run timing test** sends 60 silent messages exactly 100 ms apart. Compare the arrival
+spacing on the Mac for Wi-Fi vs USB.
 
 ## Develop
 
 ```bash
+brew install xcodegen      # only needed if you change project.yml
 xcodegen generate
 xcodebuild -project PocketSurface.xcodeproj -scheme PocketSurface \
   -destination 'platform=iOS Simulator,name=iPhone 17' CODE_SIGNING_ALLOWED=NO test
 ```
 
-Layout: `MIDI/` CoreMIDI engine · `Model/` music theory, velocity, playing state · `Touch/` UIKit multi-touch ·
-`Views/` SwiftUI surface. Deployment target iOS 18.0; landscape only.
+Layout: `MIDI/` CoreMIDI engine · `Model/` music theory, velocity, playing state, sequencer · `Touch/` UIKit
+multi-touch · `Views/` SwiftUI surface. Deployment target iOS 18.0; landscape only.
 
 ## Notes and limits
 
-- The iOS Simulator cannot create CoreMIDI virtual sources, so MIDI output itself must be verified on a real device
-  (the engine tolerates this and keeps working).
-- Logic's exact chord-pad voicings aren't documented; the modifier voicings here are a close approximation.
+- The iOS Simulator cannot create CoreMIDI virtual sources, so MIDI output itself must be verified on a real device.
+- The arpeggiator and Note Repeat run on a dedicated real-time queue; their tempo is set in the app (BPM), not synced
+  to Logic.
 - Not affiliated with Apple. "Logic Pro" and "Sidecar" are Apple trademarks.
 
 ## Ideas
 
-Bluetooth LE MIDI as an alternative transport, MIDI-clock sync for the arpeggiator, chord-track following,
-guitar/fret layout, per-pad drum mapping.
+Bluetooth LE MIDI, MIDI-clock sync for the arpeggiator, chord-track following, guitar/fret layout.
 
 ## License
 

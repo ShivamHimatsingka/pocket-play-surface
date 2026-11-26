@@ -19,7 +19,9 @@
 		98F78C72215AD96250F2D356 /* SurfaceModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39499634B907E9CE0AA1EA6B /* SurfaceModel.swift */; };
 		A4BE6C9E6BC1DACF34203686 /* Music.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEF1E4BC0493FD30B471AA6D /* Music.swift */; };
 		CF19422AFC3D30652C22C535 /* SurfaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B9E87DF7436595058A55244 /* SurfaceView.swift */; };
+		D9975FA8898DB1D90F1B0CF7 /* SequencerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABB132D8EE8848822193FB8B /* SequencerTests.swift */; };
 		ED414C33CE6D68774B2E97BD /* TopBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40FEF3F38D2A125212F31E19 /* TopBar.swift */; };
+		F0FDFA5395F1CBCCC91004D1 /* Sequencer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF1008E2D5A216F3BD808F7C /* Sequencer.swift */; };
 		F8545109D899340674FF2919 /* SurfaceModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E03790EE20038C78929F53A2 /* SurfaceModelTests.swift */; };
 		FB71FE68C8EBAC9837D85484 /* MusicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAFC0377FD37569D80AD3675 /* MusicTests.swift */; };
 /* End PBXBuildFile section */
@@ -44,6 +46,8 @@
 		799925635AEA8B5D4885B19D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		7B9E87DF7436595058A55244 /* SurfaceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SurfaceView.swift; sourceTree = "<group>"; };
 		AAD0C1B7517A044D5EFDE63F /* PocketSurfaceApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PocketSurfaceApp.swift; sourceTree = "<group>"; };
+		ABB132D8EE8848822193FB8B /* SequencerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SequencerTests.swift; sourceTree = "<group>"; };
+		AF1008E2D5A216F3BD808F7C /* Sequencer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sequencer.swift; sourceTree = "<group>"; };
 		B644DB13E570641A8CAA4841 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
 		BAFC0377FD37569D80AD3675 /* MusicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicTests.swift; sourceTree = "<group>"; };
 		C14E1BB658211E8ECD3DF21C /* TouchCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchCapture.swift; sourceTree = "<group>"; };
@@ -83,6 +87,7 @@
 			isa = PBXGroup;
 			children = (
 				BAFC0377FD37569D80AD3675 /* MusicTests.swift */,
+				ABB132D8EE8848822193FB8B /* SequencerTests.swift */,
 				E03790EE20038C78929F53A2 /* SurfaceModelTests.swift */,
 			);
 			path = PocketSurfaceTests;
@@ -113,6 +118,7 @@
 			isa = PBXGroup;
 			children = (
 				DEF1E4BC0493FD30B471AA6D /* Music.swift */,
+				AF1008E2D5A216F3BD808F7C /* Sequencer.swift */,
 				B644DB13E570641A8CAA4841 /* Settings.swift */,
 				39499634B907E9CE0AA1EA6B /* SurfaceModel.swift */,
 			);
@@ -223,6 +229,7 @@
 				A4BE6C9E6BC1DACF34203686 /* Music.swift in Sources */,
 				53344565FD7E7496E32A49B6 /* PadViews.swift in Sources */,
 				7CDA7A8698C82A1E9468623D /* PocketSurfaceApp.swift in Sources */,
+				F0FDFA5395F1CBCCC91004D1 /* Sequencer.swift in Sources */,
 				67ED141460E751DA42408556 /* Settings.swift in Sources */,
 				5D56D0B16BE5537AD73BE4BF /* SettingsSheet.swift in Sources */,
 				23C2DE4FB9FDF4EAF2CBB254 /* StripViews.swift in Sources */,
@@ -239,6 +246,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				FB71FE68C8EBAC9837D85484 /* MusicTests.swift in Sources */,
+				D9975FA8898DB1D90F1B0CF7 /* SequencerTests.swift in Sources */,
 				F8545109D899340674FF2919 /* SurfaceModelTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

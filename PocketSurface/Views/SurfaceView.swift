@@ -25,12 +25,14 @@ struct SurfaceView: View {
                 }
             }
         }
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 10)
         .padding(.top, 4)
         .padding(.bottom, 2)
         .background(Theme.background.ignoresSafeArea())
         .persistentSystemOverlays(.hidden)
-        .defersSystemGestures(on: .all)
+        // Only the bottom edge (home indicator). Deferring left/right/top makes iOS swallow the
+        // first tap on controls near the screen edge.
+        .defersSystemGestures(on: .bottom)
         .statusBarHidden()
         .sheet(isPresented: $showSettings) { SettingsSheet(model: model) }
         .preferredColorScheme(.dark)

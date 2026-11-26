@@ -8,18 +8,25 @@ final class MusicTests: XCTestCase {
         XCTAssertEqual(Music.label(61), "C♯3")
     }
 
-    func testChords() {
+    /// Voicings measured from Logic Pro 13's Play Surface: tones fold into the octave starting at C2 (48).
+    func testChordsMatchLogicVoicings() {
         let none = ChordModifiers()
-        XCTAssertEqual(Chords.notes(root: 60, quality: .major, mods: none), [60, 64, 67])
-        XCTAssertEqual(Chords.notes(root: 60, quality: .minor, mods: none), [60, 63, 67])
+        XCTAssertEqual(Chords.power(root: 0), [48, 55])                                   // C5 = C2 + G2
+        XCTAssertEqual(Chords.power(root: 7), [50, 55])                                   // G5 = D2 + G2
+        XCTAssertEqual(Chords.power(root: 11), [54, 59])                                  // B5 = F#2 + B2
+        XCTAssertEqual(Chords.notes(root: 0, quality: .major, mods: none), [48, 52, 55])  // C
+        XCTAssertEqual(Chords.notes(root: 7, quality: .major, mods: none), [50, 55, 59])  // G = D2 G2 B2
+        XCTAssertEqual(Chords.notes(root: 4, quality: .minor, mods: none), [52, 55, 59])  // Em
         var m = ChordModifiers(); m.seven = true
-        XCTAssertEqual(Chords.notes(root: 60, quality: .major, mods: m), [60, 64, 67, 70])
+        XCTAssertEqual(Chords.notes(root: 7, quality: .major, mods: m), [50, 54, 55, 59]) // Gmaj7
+        XCTAssertEqual(Chords.notes(root: 4, quality: .minor, mods: m), [50, 52, 55, 59]) // Em7
         m = ChordModifiers(); m.sus = true
-        XCTAssertEqual(Chords.notes(root: 60, quality: .major, mods: m), [60, 65, 67])
+        XCTAssertEqual(Chords.notes(root: 7, quality: .major, mods: m), [50, 55, 57])     // Gsus2
+        XCTAssertEqual(Chords.notes(root: 4, quality: .minor, mods: m), [52, 57, 59])     // Esus4
         m = ChordModifiers(); m.dim = true
-        XCTAssertEqual(Chords.notes(root: 60, quality: .major, mods: m), [60, 63, 66])
+        XCTAssertEqual(Chords.notes(root: 7, quality: .major, mods: m), [49, 55, 58])     // Gdim
         m = ChordModifiers(); m.alt = true
-        XCTAssertEqual(Chords.notes(root: 60, quality: .major, mods: m), [64, 67, 72])
+        XCTAssertEqual(Chords.notes(root: 7, quality: .major, mods: m), [51, 55, 59])     // Gaug
     }
 
     func testKeyboardHitTestingFindsBlackKeysFirst() {

@@ -21,18 +21,35 @@ struct SettingsSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
+        .presentationDetents([.large])
     }
+
+    // MARK: Connection
 
     private var connection: some View {
         Section("Connection") {
-            Toggle("Network MIDI", isOn: Binding(
-                get: { model.engine.networkEnabled },
-                set: { model.engine.networkEnabled = $0 }))
-            LabeledContent("Computers connected", value: "\(model.engine.peerCount)")
-            Text("On your Mac: open Audio MIDI Setup → Window → Show MIDI Studio → MIDI Network Setup. Select “\(model.engine.networkName.isEmpty ? "this iPhone" : model.engine.networkName)” under Directory and click Connect. Logic Pro picks it up automatically. Both devices must be on the same Wi-Fi.")
-                .font(.footnote).foregroundStyle(.secondary)
+            Picker("Output", selection: $model.settings.transport) {
+                ForEach(MIDITransport.allCases) { Text($0.title).tag($0) }
+            }
+            if model.settings.transport == .network {
+                LabeledContent("Computers connected", value: "\(model.engine.peerCount)")
+                Toggle("Low-latency keep-alive", isOn: $model.settings.keepAlive)
+                Text("Mac: Audio MIDI Setup → MIDI Network Setup → select “\(model.engine.networkName.isEmpty ? "this iPhone" : model.engine.networkName)” → Connect. The keep-alive stops the phone's Wi-Fi from napping between notes.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            } else {
+                LabeledContent("USB source", value: model.engine.virtualSourceStatus == 0
+                               ? "Ready" : "Unavailable (\(model.engine.virtualSourceStatus))")
+                Text("Plug the iPhone into the Mac with a cable. Mac: Audio MIDI Setup → Window → Show Audio Devices → select the iPhone → Enable. “Pocket Surface” then appears as a MIDI input in Logic. Use either Wi-Fi or USB, not both, or notes double.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            Button(model.engine.timingTestRunning ? "Sending test…" : "Run timing test (6 s, silent)") {
+                model.engine.runTimingTest()
+            }
+            .disabled(model.engine.timingTestRunning)
         }
     }
+
+    // MARK: Velocity
 
     private var velocity: some View {
         Section("Velocity") {
@@ -48,7 +65,7 @@ struct SettingsSheet: View {
                 Slider(value: $model.settings.radiusMin, in: 2...30, step: 1)
                 Text("Hardest touch radius: \(Int(model.settings.radiusMax)) pt")
                 Slider(value: $model.settings.radiusMax, in: 6...60, step: 1)
-                Text("Size sampling window: \(Int(model.settings.contactDelayMs)) ms")
+                Text("Size sampling window: \(Int(model.settings.contactDelayMs)) ms (adds a fixed delay)")
                 Slider(value: $model.settings.contactDelayMs, in: 0...30, step: 1)
             }
             Text("Tap the pad below softly, then hard, and tune the two radii so soft taps read low and hard taps read high.")
@@ -58,11 +75,11 @@ struct SettingsSheet: View {
                 Text(testRadius == 0 ? "Tap here" : "radius \(String(format: "%.1f", testRadius)) pt → velocity \(testVelocity)")
                     .foregroundStyle(.white)
                 TouchCapture(
-                    onBegan: { measure($0) },
+                    onBegan: { testRadius = 0; measure($0) },
                     onMoved: { measure($0) }
                 )
             }
-            .frame(height: 70)
+            .frame(height: 56)
         }
     }
 
@@ -72,17 +89,20 @@ struct SettingsSheet: View {
         testVelocity = model.velocity(relY: 0.7, pressure: model.pressure(of: sample))
     }
 
+    // MARK: Surface
+
     private var performance: some View {
         Section("Surface") {
             Stepper("Visible white keys: \(model.settings.whiteKeys)", value: $model.settings.whiteKeys, in: 7...21)
             Stepper("MIDI channel: \(model.settings.channel)", value: $model.settings.channel, in: 1...16)
-            Stepper("Chord root: \(Music.label(model.settings.chordRoot))", value: $model.settings.chordRoot, in: 36...72, step: 12)
+            Stepper("Chord octave shift: \(model.settings.chordOctave)", value: $model.settings.chordOctave, in: -2...3)
             Toggle("Show chord pads", isOn: $model.settings.showChords)
         }
     }
 
     private var arpeggiator: some View {
         Section("Arpeggiator & Note Repeat") {
+            Toggle("Arpeggiator", isOn: $model.settings.arpOn)
             Picker("Pattern", selection: $model.settings.arpPattern) {
                 ForEach(ArpPattern.allCases) { Text($0.title).tag($0) }
             }
