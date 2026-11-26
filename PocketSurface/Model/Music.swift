@@ -1,0 +1,155 @@
+import CoreGraphics
+import Foundation
+
+enum Music {
+    private static let names = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"]
+
+    static func isBlack(_ note: Int) -> Bool { [1, 3, 6, 8, 10].contains(((note % 12) + 12) % 12) }
+
+    /// Logic naming: MIDI 60 = C3.
+    static func label(_ note: Int) -> String {
+        "\(names[((note % 12) + 12) % 12])\(note / 12 - 2)"
+    }
+
+    static func pitchClassName(_ note: Int) -> String { names[((note % 12) + 12) % 12] }
+
+    /// White keys of an 88-key piano, A0 (21) … C8 (108).
+    static let whiteKeys: [Int] = (21...108).filter { !isBlack($0) }
+
+    static func whiteIndex(ofNote note: Int) -> Int {
+        whiteKeys.firstIndex(where: { $0 >= note }) ?? 0
+    }
+}
+
+struct ChordModifiers: Equatable {
+    var seven = false
+    var sus = false
+    var dim = false
+    var alt = false
+}
+
+enum ChordQuality { case major, minor }
+
+enum Chords {
+    /// Notes (MIDI) for a triad on `root`, shaped by the modifier buttons.
+    /// 7 = flat seventh (dim → diminished seventh), Sus = suspended 4th,
+    /// Dim = diminished triad, Alt = first inversion.
+    static func notes(root: Int, quality: ChordQuality, mods: ChordModifiers) -> [Int] {
+        var third = quality == .major ? 4 : 3
+        var fifth = 7
+        if mods.dim { third = 3; fifth = 6 }
+        if mods.sus { third = 5 }
+        var intervals = [0, third, fifth]
+        if mods.seven { intervals.append(mods.dim ? 9 : 10) }
+        if mods.alt { intervals[0] += 12 }
+        return intervals.sorted().map { min(max(root + $0, 0), 127) }
+    }
+}
+
+// MARK: - Geometry
+
+/// Piano layout over a slice of white keys; also does touch hit-testing.
+struct KeyboardGeometry {
+    let whites: [Int]
+    let size: CGSize
+
+    var whiteWidth: CGFloat { size.width / CGFloat(max(whites.count, 1)) }
+    var blackWidth: CGFloat { whiteWidth * 0.62 }
+    var blackHeight: CGFloat { size.height * 0.60 }
+
+    var blacks: [(note: Int, rect: CGRect)] {
+        var out: [(Int, CGRect)] = []
+        for (i, w) in whites.enumerated() where i + 1 < whites.count {
+            if whites[i + 1] == w + 2 {
+                let cx = CGFloat(i + 1) * whiteWidth
+                out.append((w + 1, CGRect(x: cx - blackWidth / 2, y: 0, width: blackWidth, height: blackHeight)))
+            }
+        }
+        return out
+    }
+
+    /// `relY` is 0 at the top of the key, 1 at the bottom.
+    func hit(_ p: CGPoint) -> (note: Int, relY: Double)? {
+        guard !whites.isEmpty, size.width > 0, size.height > 0 else { return nil }
+        let x = min(max(p.x, 0), size.width - 0.01)
+        let y = min(max(p.y, 0), size.height)
+        if y < blackHeight {
+            for b in blacks where b.rect.contains(CGPoint(x: x, y: y)) {
+                return (b.note, Double(y / blackHeight))
+            }
+        }
+        let i = min(Int(x / whiteWidth), whites.count - 1)
+        return (whites[i], Double(y / size.height))
+    }
+}
+
+/// Uniform grid (chord pads, drum pads).
+struct GridGeometry {
+    let cols: Int
+    let rows: Int
+    let size: CGSize
+
+    var cellWidth: CGFloat { size.width / CGFloat(cols) }
+    var cellHeight: CGFloat { size.height / CGFloat(rows) }
+
+    func cell(at p: CGPoint) -> (col: Int, row: Int, relY: Double)? {
+        guard size.width > 0, size.height > 0 else { return nil }
+        let x = min(max(p.x, 0), size.width - 0.01)
+        let y = min(max(p.y, 0), size.height - 0.01)
+        let col = Int(x / cellWidth), row = Int(y / cellHeight)
+        let relY = Double((y - CGFloat(row) * cellHeight) / cellHeight)
+        return (col, row, relY)
+    }
+
+    func rect(col: Int, row: Int, gap: CGFloat = 3) -> CGRect {
+        CGRect(x: CGFloat(col) * cellWidth, y: CGFloat(row) * cellHeight, width: cellWidth, height: cellHeight)
+            .insetBy(dx: gap / 2, dy: gap / 2)
+    }
+}
+
+// MARK: - Velocity
+
+enum VelocityMode: String, CaseIterable, Codable, Identifiable {
+    case fixed, position, contact, hybrid
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .fixed: "Fixed"
+        case .position: "Key position"
+        case .contact: "Touch size"
+        case .hybrid: "Position + size"
+        }
+    }
+}
+
+enum VelocityCurve: String, CaseIterable, Codable, Identifiable {
+    case soft, normal, hard
+    var id: String { rawValue }
+    var gamma: Double {
+        switch self {
+        case .soft: 0.6
+        case .normal: 1.0
+        case .hard: 1.7
+        }
+    }
+}
+
+enum VelocityMapper {
+    /// - Parameters:
+    ///   - ceiling: the Velocity strip (max velocity, or the fixed value in `.fixed`).
+    ///   - relY: 0 = top of the key/pad (soft), 1 = bottom (hard).
+    ///   - pressure: 0…1 from touch force or contact radius, if known.
+    static func velocity(mode: VelocityMode, ceiling: Int, relY: Double, pressure: Double?, curve: VelocityCurve) -> Int {
+        let ceil = min(max(ceiling, 1), 127)
+        let pos = min(max(0.1 + 0.9 * relY, 0), 1)
+        let x: Double
+        switch mode {
+        case .fixed: return ceil
+        case .position: x = pos
+        case .contact: x = pressure ?? 0.6
+        case .hybrid: x = 0.5 * pos + 0.5 * (pressure ?? pos)
+        }
+        let shaped = pow(min(max(x, 0), 1), curve.gamma)
+        return min(max(Int((1 + Double(ceil - 1) * shaped).rounded()), 1), 127)
+    }
+}

@@ -1,0 +1,57 @@
+name: PocketSurface
+options:
+  bundleIdPrefix: app.pocketsurface
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+    # Set your (free) personal team in Xcode: Signing & Capabilities.
+    DEVELOPMENT_TEAM: ""
+targets:
+  PocketSurface:
+    type: application
+    platform: iOS
+    sources:
+      - PocketSurface
+    info:
+      path: PocketSurface/Info.plist
+      properties:
+        CFBundleDisplayName: Pocket Surface
+        UILaunchScreen: {}
+        UIRequiresFullScreen: true
+        UIStatusBarHidden: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        NSLocalNetworkUsageDescription: Pocket Surface uses Network MIDI over your local network to play instruments on your Mac.
+        NSBonjourServices:
+          - _apple-midi._udp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.pocketsurface.PocketSurface
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: NO
+  PocketSurfaceTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - PocketSurfaceTests
+    dependencies:
+      - target: PocketSurface
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.pocketsurface.PocketSurfaceTests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  PocketSurface:
+    build:
+      targets:
+        PocketSurface: all
+    test:
+      targets:
+        - PocketSurfaceTests

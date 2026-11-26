@@ -1,0 +1,57 @@
+import Foundation
+
+enum SurfaceMode: String, Codable { case keys, pads }
+
+enum ArpPattern: String, CaseIterable, Codable, Identifiable {
+    case up, down, upDown, random
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .up: "Up"
+        case .down: "Down"
+        case .upDown: "Up & Down"
+        case .random: "Random"
+        }
+    }
+}
+
+struct Settings: Codable, Equatable {
+    var velocityMode: VelocityMode = .hybrid
+    var curve: VelocityCurve = .normal
+    /// Velocity strip: fixed value, or the ceiling in dynamic modes.
+    var velocityCeiling = 100
+    /// Contact radius (points) that maps to the softest / hardest touch.
+    var radiusMin = 6.0
+    var radiusMax = 20.0
+    /// How long to watch a finger's contact grow before sending Note On.
+    var contactDelayMs = 10.0
+
+    var polyPitch = false
+    var whiteKeys = 12
+    var startWhiteIndex = Music.whiteIndex(ofNote: 48)
+    var channel = 1
+    var chordRoot = 60
+    var showChords = true
+    var mode: SurfaceMode = .keys
+
+    var arpOn = false
+    var arpPattern: ArpPattern = .up
+    var arpDivision = 16
+    var arpOctaves = 1
+    var bpm = 120.0
+    var noteRepeat = true
+
+    private static let key = "pocketsurface.settings.v1"
+
+    static func load() -> Settings {
+        guard let data = UserDefaults.standard.data(forKey: key),
+              let s = try? JSONDecoder().decode(Settings.self, from: data) else { return Settings() }
+        return s
+    }
+
+    func save() {
+        if let data = try? JSONEncoder().encode(self) {
+            UserDefaults.standard.set(data, forKey: Settings.key)
+        }
+    }
+}
