@@ -155,14 +155,16 @@ final class SurfaceModel: ObservableObject {
         return min(max((radius - lo) / (hi - lo), 0), 1)
     }
 
-    func pressure(of s: TouchSample) -> Double {
-        s.force > 0 ? Double(s.force) : normalizedRadius(Double(s.radius))
+    /// nil when the device reported neither force nor a finger size for this touch.
+    func pressure(force: Double, radius: Double) -> Double? {
+        if force > 0 { return force }
+        return radius > 0 ? normalizedRadius(radius) : nil
     }
 
     func velocity(relY: Double, pressure: Double?) -> Int {
-        VelocityMapper.velocity(mode: settings.velocityMode, ceiling: settings.velocityCeiling,
+        VelocityMapper.velocity(mode: settings.velocityMode, level: settings.velocityCeiling,
                                 relY: relY, pressure: pressure, curve: settings.curve,
-                                floor: settings.velocityFloor)
+                                floor: settings.velocityFloor, range: settings.dynamicRange)
     }
 
     /// Resolve a velocity for a new touch, then call `start`. In the size-aware
@@ -193,9 +195,8 @@ final class SurfaceModel: ObservableObject {
 
     private func fire(_ id: Int) {
         guard let p = pending.removeValue(forKey: id) else { return }
-        if p.force == 0 { calibrator.record(p.radius) }
-        let pressure = p.force > 0 ? p.force : normalizedRadius(p.radius)
-        p.start(velocity(relY: p.relY, pressure: pressure))
+        if p.force == 0, p.radius > 0 { calibrator.record(p.radius) }
+        p.start(velocity(relY: p.relY, pressure: pressure(force: p.force, radius: p.radius)))
     }
 
     /// Finger lifted.

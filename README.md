@@ -23,20 +23,24 @@ Nothing to install on the Mac. It sends **Network MIDI over Wi-Fi** or plain **U
 The chord voicings were measured by pressing every kind of pad in Logic Pro 13 and reading which keys lit up.
 
 ### Velocity on a phone with no pressure sensor
-iPhones can't measure force, so velocity is estimated from:
+iPhones can't measure force, so velocity is estimated from where you hit the key and how big your fingertip patch is.
 
-- **Key position**: higher on the key = softer, lower = harder.
-- **Touch size**: a harder tap flattens the fingertip so its contact patch grows. Note On is held back by a fixed
-  few ms (default 6) to read the patch, so every note is delayed equally.
-- **Position + size** (default) blends both. **Fixed** sends the Velocity-strip value.
-
-Tune it in **⋯ → Velocity**; the test pad shows your measured radius and the resulting velocity.
+- The **Velocity strip is the level**: the velocity of a medium touch. Finger size and key position then move each
+  note up or down from that level by at most the **Touch range** (default ±30; set it to 0 for fixed velocity). Raising
+  the strip always makes everything louder.
+- **Note On is held back a fixed 12 ms** (Size sampling window) so the contact patch can grow; the largest size seen
+  in that window is used. If the device reports no size for a tap, key position is used for that tap, never a guess.
+- **Modes:** *Touch size*, *Key position*, *Position + size* (default), *Fixed*.
+- **Calibrate touch size…** (⋯ → Velocity) opens a full-screen pad: tap softly 8+ times, then hard 8+ times, and
+  **Apply** sets your soft/hard sizes from the medians. It is full-screen on purpose: a scrolling list delays and
+  steals touches, which made an earlier in-list test pad miss taps.
 
 ### Fast playing
 - **Minimum note length (default 40 ms):** the Note Off for a very fast tap is held back on a real-time queue so
   the note always sounds for a constant minimum, even if iOS delivers touch-down and touch-up together.
 - **Quietest velocity (default 28):** a fast, light tap is never inaudible.
-- **Auto-calibrate touch size:** learns your soft/hard contact sizes from your own playing.
+- **Auto-calibrate touch size (off by default):** learns soft/hard sizes while you play; it can make the same touch
+  sound different over time, so prefer the manual calibration.
 - **Slide between keys is off by default:** a tap that drifts slightly across a key edge no longer ends the note
   and starts another. Turn it on in ⋯ → Surface if you want glissandos (it needs a deliberate slide).
 

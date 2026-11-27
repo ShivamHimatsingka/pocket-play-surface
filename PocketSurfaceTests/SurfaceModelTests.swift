@@ -63,8 +63,9 @@ final class SurfaceModelTests: XCTestCase {
         let exp = expectation(description: "fires")
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { exp.fulfill() }
         wait(for: [exp], timeout: 1)
-        // Used the grown radius (→ ceiling of 100), not the soft first sample (→ ~1).
-        XCTAssertEqual(got, m.settings.velocityCeiling)
+        // Used the grown radius (→ level + range), not the soft first sample (→ level − range).
+        let level = m.settings.velocityCeiling, range = m.settings.dynamicRange
+        XCTAssertEqual(got, min(level + range, 127))
     }
 
     func testTapShorterThanWindowStillSounds() {
@@ -74,5 +75,30 @@ final class SurfaceModelTests: XCTestCase {
         m.begin(TouchSample(id: 3, location: .zero, radius: 10, force: 0), relY: 0.5) { got = $0 }
         m.end(3)                               // lifted before the window elapsed
         XCTAssertNotNil(got)
+    }
+
+    func testTapWithNoReportedSizeUsesPositionAndStillSounds() {
+        let m = makeModel()
+        m.settings.velocityMode = .contact
+        m.settings.contactDelayMs = 0
+        var low: Int?, high: Int?
+        m.begin(TouchSample(id: 20, location: .zero, radius: 0, force: 0), relY: 0) { low = $0 }
+        m.begin(TouchSample(id: 21, location: .zero, radius: 0, force: 0), relY: 1) { high = $0 }
+        XCTAssertNotNil(low); XCTAssertNotNil(high)
+        XCTAssertLessThan(low!, high!)              // not a constant fallback
+    }
+
+    func testPeakRadiusInTheWindowIsUsedNotTheFirstSample() {
+        let m = makeModel()
+        m.settings.velocityMode = .contact
+        m.settings.contactDelayMs = 10
+        var firstSampleOnly: Int?, withGrowth: Int?
+        m.begin(TouchSample(id: 30, location: .zero, radius: 8, force: 0), relY: 0.5) { firstSampleOnly = $0 }
+        m.begin(TouchSample(id: 31, location: .zero, radius: 8, force: 0), relY: 0.5) { withGrowth = $0 }
+        m.track(TouchSample(id: 31, location: .zero, radius: 18, force: 0))
+        let exp = expectation(description: "window")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { exp.fulfill() }
+        wait(for: [exp], timeout: 1)
+        XCTAssertGreaterThan(withGrowth ?? 0, firstSampleOnly ?? 999)
     }
 }

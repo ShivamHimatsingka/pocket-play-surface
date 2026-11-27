@@ -15,6 +15,7 @@
 		39E57FC8CA00840D205A2DE6 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0ED0AAB4483A7F4585B0784 /* Theme.swift */; };
 		52BAE81C5D34704503142764 /* TouchCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = C14E1BB658211E8ECD3DF21C /* TouchCapture.swift */; };
 		53344565FD7E7496E32A49B6 /* PadViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70B06F63C99F68F867C1B290 /* PadViews.swift */; };
+		54FD83A125B8F6BF5870364A /* CalibrationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 447EF132B60E85E58307B203 /* CalibrationView.swift */; };
 		5D56D0B16BE5537AD73BE4BF /* SettingsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDD31B196BD3F93C1C12B8C3 /* SettingsSheet.swift */; };
 		612FBA6B0CDEEFEAD7D678A3 /* BLEMIDI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E0C1F24DD2D44D913F67073 /* BLEMIDI.swift */; };
 		67ED141460E751DA42408556 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B644DB13E570641A8CAA4841 /* Settings.swift */; };
@@ -47,6 +48,7 @@
 		36CC0B9A0AE581EF856958E4 /* NoteGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteGate.swift; sourceTree = "<group>"; };
 		39499634B907E9CE0AA1EA6B /* SurfaceModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SurfaceModel.swift; sourceTree = "<group>"; };
 		40FEF3F38D2A125212F31E19 /* TopBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TopBar.swift; sourceTree = "<group>"; };
+		447EF132B60E85E58307B203 /* CalibrationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalibrationView.swift; sourceTree = "<group>"; };
 		4E0C1F24DD2D44D913F67073 /* BLEMIDI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BLEMIDI.swift; sourceTree = "<group>"; };
 		53C14F291110113639E9DD43 /* KeyboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardView.swift; sourceTree = "<group>"; };
 		70B06F63C99F68F867C1B290 /* PadViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadViews.swift; sourceTree = "<group>"; };
@@ -94,6 +96,7 @@
 		50F10E268ECE438A53818D93 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				447EF132B60E85E58307B203 /* CalibrationView.swift */,
 				53C14F291110113639E9DD43 /* KeyboardView.swift */,
 				70B06F63C99F68F867C1B290 /* PadViews.swift */,
 				CDD31B196BD3F93C1C12B8C3 /* SettingsSheet.swift */,
@@ -275,6 +278,7 @@
 			files = (
 				612FBA6B0CDEEFEAD7D678A3 /* BLEMIDI.swift in Sources */,
 				10F9311121A5D092450FC6B4 /* BridgeClient.swift in Sources */,
+				54FD83A125B8F6BF5870364A /* CalibrationView.swift in Sources */,
 				8F193C686309DA030E72633A /* KeyboardView.swift in Sources */,
 				008C19642973B39B83A46E87 /* MIDIEngine.swift in Sources */,
 				A4BE6C9E6BC1DACF34203686 /* Music.swift in Sources */,

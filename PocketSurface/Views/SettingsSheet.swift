@@ -3,8 +3,7 @@ import SwiftUI
 struct SettingsSheet: View {
     @ObservedObject var model: SurfaceModel
     @Environment(\.dismiss) private var dismiss
-    @State private var testRadius: CGFloat = 0
-    @State private var testVelocity = 0
+    @State private var showCalibration = false
 
     var body: some View {
         NavigationStack {
@@ -22,6 +21,7 @@ struct SettingsSheet: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .presentationDetents([.large])
+        .fullScreenCover(isPresented: $showCalibration) { CalibrationView(model: model) }
     }
 
     // MARK: Connection
@@ -66,39 +66,19 @@ struct SettingsSheet: View {
             Picker("Mode", selection: $model.settings.velocityMode) {
                 ForEach(VelocityMode.allCases) { Text($0.title).tag($0) }
             }
+            Stepper("Level (the Velocity strip): \(model.settings.velocityCeiling)", value: $model.settings.velocityCeiling, in: 1...127)
+            Stepper("Touch range ±\(model.settings.dynamicRange)", value: $model.settings.dynamicRange, in: 0...60, step: 5)
             Picker("Curve", selection: $model.settings.curve) {
                 ForEach(VelocityCurve.allCases) { Text($0.rawValue.capitalized).tag($0) }
             }
-            Stepper("Max velocity: \(model.settings.velocityCeiling)", value: $model.settings.velocityCeiling, in: 1...127)
             Stepper("Quietest velocity: \(model.settings.velocityFloor)", value: $model.settings.velocityFloor, in: 1...100)
-            Toggle("Auto-calibrate touch size", isOn: $model.settings.autoCalibrate)
-            VStack(alignment: .leading) {
-                Text("Softest touch radius: \(Int(model.settings.radiusMin)) pt")
-                Slider(value: $model.settings.radiusMin, in: 2...30, step: 1)
-                Text("Hardest touch radius: \(Int(model.settings.radiusMax)) pt")
-                Slider(value: $model.settings.radiusMax, in: 6...60, step: 1)
-                Text("Size sampling window: \(Int(model.settings.contactDelayMs)) ms (adds a fixed delay)")
-                Slider(value: $model.settings.contactDelayMs, in: 0...30, step: 1)
-            }
-            Text("Tap the pad below softly, then hard, and tune the two radii so soft taps read low and hard taps read high.")
+            Text("The Velocity strip sets how loud a medium touch is. Finger size (and where you hit the key) then moves each note up or down by at most the touch range. Set the range to 0 for a fixed velocity.")
                 .font(.footnote).foregroundStyle(.secondary)
-            ZStack {
-                RoundedRectangle(cornerRadius: 10).fill(Theme.control)
-                Text(testRadius == 0 ? "Tap here" : "radius \(String(format: "%.1f", testRadius)) pt → velocity \(testVelocity)")
-                    .foregroundStyle(.white)
-                TouchCapture(
-                    onBegan: { testRadius = 0; measure($0) },
-                    onMoved: { measure($0) }
-                )
-            }
-            .frame(height: 56)
+            Toggle("Auto-calibrate touch size", isOn: $model.settings.autoCalibrate)
+            Text("Size sampling window: \(Int(model.settings.contactDelayMs)) ms (a fixed delay before each note)")
+            Slider(value: $model.settings.contactDelayMs, in: 0...30, step: 1)
+            Button("Calibrate touch size…") { showCalibration = true }
         }
-    }
-
-    private func measure(_ s: TouchSample) {
-        testRadius = max(testRadius, s.radius)
-        let sample = TouchSample(id: s.id, location: s.location, radius: testRadius, force: s.force)
-        testVelocity = model.velocity(relY: 0.7, pressure: model.pressure(of: sample))
     }
 
     // MARK: Surface

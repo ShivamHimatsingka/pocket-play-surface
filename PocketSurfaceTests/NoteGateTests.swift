@@ -62,10 +62,10 @@ final class NoteGateTests: XCTestCase {
 
 final class VelocityFloorTests: XCTestCase {
     func testFastLightTapIsNeverInaudible() {
-        let v = VelocityMapper.velocity(mode: .contact, ceiling: 100, relY: 0.5, pressure: 0, curve: .normal, floor: 28)
-        XCTAssertEqual(v, 28)
-        let hard = VelocityMapper.velocity(mode: .contact, ceiling: 100, relY: 0.5, pressure: 1, curve: .normal, floor: 28)
-        XCTAssertEqual(hard, 100)
+        let v = VelocityMapper.velocity(mode: .contact, level: 40, relY: 0.5, pressure: 0, curve: .normal, floor: 28, range: 30)
+        XCTAssertEqual(v, 28)                       // 40 - 30 = 10, lifted to the floor
+        let hard = VelocityMapper.velocity(mode: .contact, level: 100, relY: 0.5, pressure: 1, curve: .normal, floor: 28, range: 30)
+        XCTAssertEqual(hard, 127)                   // 130 clamps to the MIDI maximum
     }
 
     func testCalibratorLearnsRangeFromPlaying() {

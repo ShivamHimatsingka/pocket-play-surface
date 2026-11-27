@@ -154,24 +154,36 @@ enum VelocityCurve: String, CaseIterable, Codable, Identifiable {
 }
 
 enum VelocityMapper {
+    /// The Velocity strip is the **level**: the velocity of a medium touch. In the dynamic modes the
+    /// touch moves the result up or down from that level by at most `range`, so the strip always matters.
     /// - Parameters:
-    ///   - ceiling: the Velocity strip (max velocity, or the fixed value in `.fixed`).
     ///   - relY: 0 = top of the key/pad (soft), 1 = bottom (hard).
-    ///   - pressure: 0…1 from touch force or contact radius, if known.
-    /// - `floor`: quietest velocity a dynamic mode returns (never above `ceiling`).
-    static func velocity(mode: VelocityMode, ceiling: Int, relY: Double, pressure: Double?,
-                         curve: VelocityCurve, floor: Int = 1) -> Int {
-        let ceil = min(max(ceiling, 1), 127)
-        let low = min(max(floor, 1), ceil)
+    ///   - pressure: 0…1 from touch force or finger size; `nil` when the device reported none
+    ///     (position is used instead, never a silent default).
+    ///   - floor: quietest velocity a dynamic mode returns.
+    static func velocity(mode: VelocityMode, level: Int, relY: Double, pressure: Double?,
+                         curve: VelocityCurve, floor: Int = 1, range: Int = 30) -> Int {
+        let centre = min(max(level, 1), 127)
         let pos = min(max(0.1 + 0.9 * relY, 0), 1)
         let x: Double
         switch mode {
-        case .fixed: return ceil
+        case .fixed: return centre
         case .position: x = pos
-        case .contact: x = pressure ?? 0.6
+        case .contact: x = pressure ?? pos
         case .hybrid: x = 0.5 * pos + 0.5 * (pressure ?? pos)
         }
-        let shaped = pow(min(max(x, 0), 1), curve.gamma)
-        return min(max(Int((Double(low) + Double(ceil - low) * shaped).rounded()), low), ceil)
+        let d = (min(max(x, 0), 1) - 0.5) * 2                       // -1 (lightest) … +1 (hardest)
+        let shaped = (d < 0 ? -1.0 : 1.0) * pow(abs(d), curve.gamma)
+        let v = Double(centre) + shaped * Double(range)
+        return min(max(Int(v.rounded()), max(floor, 1)), 127)
+    }
+}
+
+enum Stats {
+    static func median(_ values: [Double]) -> Double? {
+        guard !values.isEmpty else { return nil }
+        let s = values.sorted()
+        let m = s.count / 2
+        return s.count % 2 == 1 ? s[m] : (s[m - 1] + s[m]) / 2
     }
 }

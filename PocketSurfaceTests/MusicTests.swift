@@ -50,15 +50,40 @@ final class MusicTests: XCTestCase {
         XCTAssertEqual(c?.row, 2)
     }
 
-    func testVelocityMapping() {
-        XCTAssertEqual(VelocityMapper.velocity(mode: .fixed, ceiling: 90, relY: 0, pressure: nil, curve: .normal), 90)
-        let soft = VelocityMapper.velocity(mode: .contact, ceiling: 127, relY: 0.5, pressure: 0.1, curve: .normal)
-        let hard = VelocityMapper.velocity(mode: .contact, ceiling: 127, relY: 0.5, pressure: 0.95, curve: .normal)
-        XCTAssertLessThan(soft, hard)
-        XCTAssertLessThanOrEqual(hard, 127)
-        XCTAssertGreaterThanOrEqual(soft, 1)
-        let top = VelocityMapper.velocity(mode: .position, ceiling: 127, relY: 0, pressure: nil, curve: .normal)
-        let bottom = VelocityMapper.velocity(mode: .position, ceiling: 127, relY: 1, pressure: nil, curve: .normal)
-        XCTAssertLessThan(top, bottom)
+    func testVelocityStripIsTheLevelAndTouchMovesAroundIt() {
+        func v(_ mode: VelocityMode, level: Int, pressure: Double?, relY: Double = 0.5, range: Int = 30) -> Int {
+            VelocityMapper.velocity(mode: mode, level: level, relY: relY, pressure: pressure, curve: .normal, range: range)
+        }
+        XCTAssertEqual(v(.fixed, level: 90, pressure: 1), 90)
+        // A medium touch gives exactly the strip's level.
+        XCTAssertEqual(v(.contact, level: 80, pressure: 0.5), 80)
+        // Soft and hard move it down and up by the range.
+        XCTAssertEqual(v(.contact, level: 80, pressure: 0), 50)
+        XCTAssertEqual(v(.contact, level: 80, pressure: 1), 110)
+        // Raising the strip raises every touch (the strip always matters).
+        XCTAssertGreaterThan(v(.contact, level: 100, pressure: 0.2), v(.contact, level: 70, pressure: 0.2))
+        // Range 0 = fixed velocity.
+        XCTAssertEqual(v(.contact, level: 70, pressure: 0.9, range: 0), 70)
+        // Position mode: top of the key is softer than the bottom.
+        XCTAssertLessThan(v(.position, level: 90, pressure: nil, relY: 0), v(.position, level: 90, pressure: nil, relY: 1))
+    }
+
+    func testMissingFingerSizeFallsBackToPositionNotAFixedGuess() {
+        let none = VelocityMapper.velocity(mode: .contact, level: 90, relY: 1, pressure: nil, curve: .normal)
+        let top = VelocityMapper.velocity(mode: .contact, level: 90, relY: 0, pressure: nil, curve: .normal)
+        XCTAssertGreaterThan(none, top)
+    }
+
+    func testRepeatedIdenticalTouchesGiveIdenticalVelocity() {
+        let all = (0..<20).map { _ in
+            VelocityMapper.velocity(mode: .hybrid, level: 90, relY: 0.7, pressure: 0.6, curve: .normal)
+        }
+        XCTAssertEqual(Set(all).count, 1)
+    }
+
+    func testMedian() {
+        XCTAssertNil(Stats.median([]))
+        XCTAssertEqual(Stats.median([3, 1, 2]), 2)
+        XCTAssertEqual(Stats.median([1, 2, 3, 10]), 2.5)
     }
 }
