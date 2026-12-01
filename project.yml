@@ -7,6 +7,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
     CODE_SIGN_STYLE: Automatic
     # Set your (free) personal team in Xcode: Signing & Capabilities.
     DEVELOPMENT_TEAM: ""
@@ -16,10 +18,15 @@ targets:
     platform: iOS
     sources:
       - PocketSurface
+    settings:
+      base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     info:
       path: PocketSurface/Info.plist
       properties:
         CFBundleDisplayName: Pocket Surface
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         UIRequiresFullScreen: true
         UIStatusBarHidden: true
@@ -52,6 +59,10 @@ targets:
       path: PocketBridge/Info.plist
       properties:
         CFBundleDisplayName: Pocket Bridge
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.music
+        NSHumanReadableCopyright: MIT License
         LSUIElement: true
         NSLocalNetworkUsageDescription: Pocket Bridge receives MIDI from the Pocket Surface iPhone app.
         NSBonjourServices:

@@ -92,7 +92,6 @@ final class BLEMIDIPeripheral: NSObject, CBPeripheralManagerDelegate {
     }
 
     func peripheralManager(_ peripheral: CBPeripheralManager, didAdd service: CBService, error: Error?) {
-        NSLog("BLE event: service added error=%@", String(describing: error))
         beginAdvertisingIfReady()
         report()
     }
@@ -109,14 +108,12 @@ final class BLEMIDIPeripheral: NSObject, CBPeripheralManagerDelegate {
 
     func peripheralManager(_ peripheral: CBPeripheralManager, central: CBCentral,
                            didSubscribeTo characteristic: CBCharacteristic) {
-        NSLog("BLE event: Mac SUBSCRIBED (mtu payload %d)", central.maximumUpdateValueLength)
         if !centrals.contains(where: { $0.identifier == central.identifier }) { centrals.append(central) }
         report()
     }
 
     func peripheralManager(_ peripheral: CBPeripheralManager, central: CBCentral,
                            didUnsubscribeFrom characteristic: CBCharacteristic) {
-        NSLog("BLE event: Mac unsubscribed")
         centrals.removeAll { $0.identifier == central.identifier }
         report()
     }
@@ -129,14 +126,12 @@ final class BLEMIDIPeripheral: NSObject, CBPeripheralManagerDelegate {
     }
 
     func peripheralManager(_ peripheral: CBPeripheralManager, didReceiveRead request: CBATTRequest) {
-        NSLog("BLE event: read request")
         // BLE-MIDI: a read returns a valid packet with no MIDI message (header + timestamp only).
         request.value = Data([0x80, 0x80])
         peripheral.respond(to: request, withResult: .success)
     }
 
     func peripheralManager(_ peripheral: CBPeripheralManager, didReceiveWrite requests: [CBATTRequest]) {
-        NSLog("BLE event: write request x%d", requests.count)
         for r in requests where r.characteristic.properties.contains(.write) {
             peripheral.respond(to: r, withResult: .success)
         }
@@ -156,7 +151,6 @@ final class BLEMIDIPeripheral: NSObject, CBPeripheralManagerDelegate {
         case .poweredOff?: text = "Bluetooth is off"
         default: text = "Bluetooth unavailable"
         }
-        NSLog("BLE status: %@ (centrals=%d, advertising=%d)", text, centrals.count, manager?.isAdvertising == true ? 1 : 0)
         onChange?(text, centrals.count)
     }
 }

@@ -86,6 +86,17 @@ final class SurfaceModel: ObservableObject {
         // Developer switches: `-selftest` sends a known burst of fast notes and chords through the
         // same gate → engine → network path as real touches;
         let args = ProcessInfo.processInfo.arguments
+        if args.contains("-demo") {
+            // For README screenshots: hold a G chord pad and a few keys, send no MIDI.
+            engine.silent = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+                guard let self else { return }
+                self.press(id: -1, notes: self.chordNotes(col: 7, row: 2), velocity: 90, pad: 2 * Self.chordColumns + 7)
+                self.press(id: -2, notes: [60], velocity: 90)
+                self.press(id: -3, notes: [64], velocity: 90)
+                self.press(id: -4, notes: [67], velocity: 90)
+            }
+        }
         if args.contains("-usb") { engine.transport = .usb }      // in-memory overrides for testing
         if args.contains("-bt") { engine.transport = .bluetooth }
         if args.contains("-bridge") { engine.transport = .bridge }

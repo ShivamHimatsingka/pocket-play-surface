@@ -1,5 +1,6 @@
 import CoreMIDI
 import Network
+import ServiceManagement
 import SwiftUI
 
 /// Pocket Bridge: receives MIDI from the Pocket Surface iPhone app over TCP (USB link or Wi-Fi) and
@@ -127,6 +128,12 @@ struct PocketBridgeApp: App {
             Text("MIDI messages: \(bridge.messages)")
             Divider()
             Text("MIDI input in Logic: “Pocket Surface”")
+            Toggle("Start at login", isOn: Binding(
+                get: { SMAppService.mainApp.status == .enabled },
+                set: { on in
+                    do { if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() } }
+                    catch { NSLog("PocketBridge: login item change failed: %@", "\(error)") }
+                }))
             Button("Quit Pocket Bridge") { NSApplication.shared.terminate(nil) }
         }
     }

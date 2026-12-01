@@ -36,6 +36,10 @@ struct TopBar: View {
                        isOn: Binding(get: { false }, set: { _ in
                            model.settings.mode = model.settings.mode == .keys ? .pads : .keys
                        }))
+            Circle()
+                .fill(model.engine.isLinkUp ? Color.green : Color.red.opacity(0.85))
+                .frame(width: 8, height: 8)
+                .accessibilityLabel(model.engine.isLinkUp ? "Connected" : "Not connected")
             Button { showSettings = true } label: {
                 Image(systemName: "ellipsis")
                     .font(.system(size: 13, weight: .bold))

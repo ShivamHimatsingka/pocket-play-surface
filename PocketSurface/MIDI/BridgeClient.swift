@@ -68,12 +68,9 @@ final class BridgeClient {
         let b = NWBrowser(for: .bonjour(type: Self.serviceType, domain: nil), using: .tcp)
         b.browseResultsChangedHandler = { [weak self] results, _ in
             guard let self, self.connection == nil else { return }
-            NSLog("Bridge: browse results=%d", results.count)
-            for r in results { NSLog("Bridge: result %@ interfaces=%@", String(describing: r.endpoint), r.interfaces.map { String(describing: $0.type) }.joined(separator: ",")) }
             if let best = self.pick(results) { self.connect(to: best.endpoint) }
         }
         b.stateUpdateHandler = { [weak self] state in
-            NSLog("Bridge: browser state %@", String(describing: state))
             if case .failed = state { self?.scheduleRetry() }
         }
         b.start(queue: queue)
@@ -108,7 +105,6 @@ final class BridgeClient {
         self.endpoint = endpoint
         c.stateUpdateHandler = { [weak self] state in
             guard let self, self.connection === c else { return }
-            NSLog("Bridge: connection state %@", String(describing: state))
             switch state {
             case .ready:
                 let kind = c.currentPath?.availableInterfaces.first.map { Self.describe($0.type) } ?? "network"

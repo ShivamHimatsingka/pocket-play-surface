@@ -37,6 +37,19 @@ final class MIDIEngine: ObservableObject {
     @Published private(set) var bridgeStatus = "Off"
     @Published private(set) var bridgeConnected = false
     @Published var bridgeLink: BridgeLink = .auto { didSet { bridge.link = bridgeLink } }
+    /// True when notes have somewhere to go: a connected Mac helper / Network MIDI peer.
+    /// Screenshot/demo mode (`-demo`): nothing is sent and the link reads as up.
+    var silent = false
+
+    var isLinkUp: Bool {
+        if silent { return true }
+        switch transport {
+        case .bridge: return bridgeConnected
+        case .network: return peerCount > 0
+        case .bluetooth: return bluetoothCentrals > 0
+        case .usb: return virtualSourceStatus == 0
+        }
+    }
     @Published private(set) var bluetoothStatus = "Off"
     @Published private(set) var bluetoothCentrals = 0
 
@@ -68,7 +81,6 @@ final class MIDIEngine: ObservableObject {
         }
         MIDIClientCreateWithBlock("Pocket Surface" as CFString, &client) { _ in }
         virtualSourceStatus = MIDISourceCreateWithProtocol(client, "Pocket Surface" as CFString, ._1_0, &source)
-        NSLog("PocketSurface: virtual source status=%d endpoint=%u", virtualSourceStatus, source)
         MIDIOutputPortCreate(client, "Pocket Surface Out" as CFString, &outPort)
         applyNetwork()
         updateRouting()
@@ -197,7 +209,7 @@ final class MIDIEngine: ObservableObject {
     private func send(_ word: UInt32) { send(words: [word]) }
 
     private func send(words: [UInt32]) {
-        guard !words.isEmpty else { return }
+        guard !words.isEmpty, !silent else { return }
         lock.lock()
         defer { lock.unlock() }
         let list = scratch.assumingMemoryBound(to: MIDIEventList.self)
